@@ -26,7 +26,7 @@ class HarbourMaster(InfoMixin, PortsMixin, FeaturedMixin, InstallMixin, Runtimes
     _PORTS_DOWNLOAD = None
     _PORTERS = None
 
-    CONFIG_VERSION = 2
+    CONFIG_VERSION = 3
     DEFAULT_CONFIG = {
         'version': CONFIG_VERSION,
         'first-run': True,
@@ -41,7 +41,6 @@ class HarbourMaster(InfoMixin, PortsMixin, FeaturedMixin, InstallMixin, Runtimes
     LEGACY_SOURCE_URLS = {
         'Volkyport':            "https://github.com/Volkybaba/Volkyport-New/releases/latest/download/ports.json",
         'PortMaster':            "https://github.com/PortsMaster/PortMaster-New/releases/latest/download/ports.json",
-        'PortMaster Multiverse': "https://github.com/PortsMaster-MV/PortMaster-MV-New/releases/latest/download/ports.json",
         }
 
     # This is the new way of checking files.
@@ -166,7 +165,7 @@ class HarbourMaster(InfoMixin, PortsMixin, FeaturedMixin, InstallMixin, Runtimes
 
     def update_config(self):
         version = self.cfg_data.get('version', 1)
-        if version:
+        if version < 2:
             # Upgrade from version 1 to 2
             logger.debug(f"Upgrading Volkyport/config/config.json: 1 -> 2")
 
@@ -191,6 +190,19 @@ class HarbourMaster(InfoMixin, PortsMixin, FeaturedMixin, InstallMixin, Runtimes
                 logger.debug(f"creating {source_name}")
 
             version = 2
+
+        if version < 3:
+            # Upgrade from version 2 to 3: drop the PortMaster Multiverse source.
+            logger.debug(f"Upgrading Volkyport/config/config.json: 2 -> 3")
+
+            for source_file in self.cfg_dir.glob("*multiverse*.source.json"):
+                if not source_file.is_file():
+                    continue
+
+                logger.debug(f"unlink {source_file}")
+                source_file.unlink()
+
+            version = 3
 
     def save_config(self):
         with open(self.cfg_file, 'w') as fh:

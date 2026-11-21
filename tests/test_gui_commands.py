@@ -144,7 +144,7 @@ def test_do_update_ports(app, ports_json_data, monkeypatch):
 
     app.do_update_ports()
 
-    assert len(fetched) == 2
+    assert len(fetched) == 1
     assert sorted(app.hm.sources['vp'].ports) == sorted(ports_json_data['ports'])
     assert_idle(app)
 

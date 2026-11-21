@@ -8,7 +8,7 @@ import harbourmaster
 from harbourmaster.i18n import _
 
 
-## The port's page on the website, for ports from the Volkyport and Multiverse sources.
+## The port's page on the website, for ports from the Volkyport source.
 WEBSITE_PORT_URL = "https://volkyport.games/detail.html?name={name}"
 
 ## port.json "store" names are typed by hand: "Itch", "itch.io", "GoG", "Steam ", ...

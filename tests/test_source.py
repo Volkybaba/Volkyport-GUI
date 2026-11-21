@@ -29,7 +29,7 @@ def pm_source(hm, ports_json_data, monkeypatch):
 
 
 def test_default_sources(hm):
-    assert sorted(hm.sources) == ['pmmv', 'vp']
+    assert sorted(hm.sources) == ['vp']
     assert all(isinstance(source, hm_source.PortMasterV3) for source in hm.sources.values())
     assert hm.sources['vp'].name == "Volkyport"
 
@@ -283,8 +283,6 @@ def test_install_md5_query(hm, callback, served, monkeypatch):
 LEGACY_SOURCES = {
     "020_volkyport.source.json": ("vp", "Volkyport",
         "https://github.com/Volkybaba/Volkyport-New/releases/latest/download/ports.json"),
-    "021_portmaster.multiverse.source.json": ("pmmv", "PortMaster Multiverse",
-        "https://github.com/PortsMaster-MV/PortMaster-MV-New/releases/latest/download/ports.json"),
     }
 
 
@@ -313,7 +311,7 @@ def test_unknown_source_api_is_skipped(make_hm):
     hm = make_hm()
 
     assert "custom" not in hm.sources
-    assert sorted(hm.sources) == ['pmmv', 'vp']
+    assert sorted(hm.sources) == ['vp']
 
 
 ################################################################################

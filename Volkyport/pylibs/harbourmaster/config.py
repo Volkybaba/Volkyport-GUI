@@ -295,17 +295,6 @@ HM_SOURCE_DEFAULTS = {
         "data": {}
     }
     """),
-    "021_portmaster.multiverse.source.json": textwrap.dedent("""
-    {
-        "prefix": "pmmv",
-        "api": "PortMasterV3",
-        "name": "PortMaster Multiverse",
-        "url": "https://github.com/PortsMaster-MV/PortMaster-MV-New/releases/latest/download/ports.json",
-        "last_checked": null,
-        "version": 4,
-        "data": {}
-    }
-    """),
     }
 
 

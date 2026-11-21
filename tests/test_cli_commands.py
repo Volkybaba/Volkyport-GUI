@@ -258,15 +258,15 @@ def test_update_sources(cli_hm, capsys, monkeypatch):
         monkeypatch.setattr(source, "update", lambda prefix=prefix: updated.append(prefix))
 
     assert cli.do_update(cli_hm, []) == 0
-    assert sorted(updated) == ['pmmv', 'vp']
+    assert sorted(updated) == ['vp']
 
     updated.clear()
     assert cli.do_update(cli_hm, ["ALL"]) == 0
-    assert sorted(updated) == ['pmmv', 'vp']
+    assert sorted(updated) == ['vp']
 
     updated.clear()
-    assert cli.do_update(cli_hm, ["pmmv", "nope"]) == 0
-    assert updated == ['pmmv']
+    assert cli.do_update(cli_hm, ["vp", "nope"]) == 0
+    assert updated == ['vp']
     assert "Unknown source nope" in capsys.readouterr().out
 
 
@@ -276,7 +276,7 @@ def test_auto_update(cli_hm, monkeypatch):
         monkeypatch.setattr(source, "auto_update", lambda prefix=prefix: called.append(prefix))
 
     assert cli.do_auto_update(cli_hm, []) == 0
-    assert sorted(called) == ['pmmv', 'vp']
+    assert sorted(called) == ['vp']
 
 
 def test_device_info(cli_hm, tmp_path, capsys, monkeypatch):

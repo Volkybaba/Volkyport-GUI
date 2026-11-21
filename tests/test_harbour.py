@@ -20,7 +20,7 @@ def test_first_run_creates_config(hm, hm_dirs):
 
     assert (cfg_dir / "config.json").is_file()
     assert (cfg_dir / "ports_info.json").is_file()
-    assert sorted(p.name for p in cfg_dir.glob("*.source.json")) == ["020_volkyport.source.json", "021_portmaster.multiverse.source.json"]
+    assert sorted(p.name for p in cfg_dir.glob("*.source.json")) == ["020_volkyport.source.json"]
 
     config = json.loads((cfg_dir / "config.json").read_text())
     assert config['first-run'] is False
@@ -149,7 +149,7 @@ def test_install_from_source(online_hm, ports_json_data, callback):
 
 
 def test_install_from_named_source(online_hm):
-    assert online_hm.install_port("pmmv/100liljumps.zip") == 255
+    assert online_hm.install_port("nope/100liljumps.zip") == 255
     assert online_hm.downloads == []
 
     assert online_hm.install_port("vp/100liljumps.zip") == 0
