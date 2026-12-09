@@ -98,6 +98,39 @@ class TempMenuScene(BaseScene):
 
 class DisclaimerScene(BaseScene):
 
+    # Disclaimer in 4 languages: (code, display name, title, body).
+    # Turkish first; D-pad left/right cycles TR -> EN -> ES -> PT.
+    DISCLAIMER_LANGS = [
+        ('tr', 'Türkçe', 'Feragatname', (
+            "Volkyport hiçbir şekilde korsanlığı desteklemez ya da onaylamaz. "
+            "Yazılımımızda yer alan hazır çalışır portların tamamı, ilgili telif hakkı "
+            "sahiplerinin isteklerine ve lisanslarına tam saygı gösterilerek sunulmaktadır. "
+            "Fikri mülkiyet haklarını çok ciddiye alıyor ve sunduklarımızın tüm yasal "
+            "gerekliliklere ve izinlere uygun olmasını sağlıyoruz.\n"
+            "\n"
+            "Hazır çalışır olmayan portların oyun dosyalarının yasal yollardan edinilmesi "
+            "gerektiğini belirtmek önemlidir. Kullanıcıların bu oyunları Volkyport'a "
+            "ekleyebilmek için meşru yollarla satın alması ya da edinmesi gerekir. "
+            "Yazılımımızı kullanarak bu koşullara uymayı ve içerik üreticilerinin ve "
+            "geliştiricilerin haklarına saygı göstermeyi kabul etmiş olursunuz."
+        )),
+        ('en', 'English', 'Disclaimer', (
+            "Volkyport does not endorse or support any form of piracy. All ready-to-run ports included in our software are provided with full respect to the wishes and licenses of the respective copyright holders. We take intellectual property rights very seriously and ensure that our offerings comply with all relevant legal requirements and permissions.\n"
+            "\n"
+            "It is important to note that game files for ports that are not ready-to-run must be obtained legally. Users are required to purchase or otherwise acquire these games through legitimate means to include support for them in Volkyport. By using our software, you agree to abide by these terms and respect the rights of content creators and developers."
+        )),
+        ('es', 'Español', 'Aviso legal', (
+            "Volkyport no respalda ni apoya ninguna forma de piratería. Todos los ports listos para usar incluidos en nuestro software se proporcionan con pleno respeto a los deseos y licencias de los respectivos titulares de derechos de autor. Tomamos muy en serio los derechos de propiedad intelectual y nos aseguramos de que nuestras ofertas cumplan con todos los requisitos legales y permisos pertinentes.\n"
+            "\n"
+            "Es importante señalar que los archivos de juego de los ports que no están listos para usar deben obtenerse legalmente. Los usuarios deben comprar o adquirir estos juegos por medios legítimos para incluir soporte para ellos en Volkyport. Al usar nuestro software, aceptas cumplir estos términos y respetar los derechos de los creadores y desarrolladores de contenido."
+        )),
+        ('pt', 'Português', 'Aviso legal', (
+            "O Volkyport não endossa nem apoia nenhuma forma de pirataria. Todos os ports prontos para uso incluídos em nosso software são fornecidos com total respeito aos desejos e licenças dos respectivos detentores de direitos autorais. Levamos os direitos de propriedade intelectual muito a sério e garantimos que nossas ofertas estejam em conformidade com todos os requisitos legais e permissões pertinentes.\n"
+            "\n"
+            "É importante observar que os arquivos de jogo dos ports que não estão prontos para uso devem ser obtidos legalmente. Os usuários devem comprar ou adquirir esses jogos por meios legítimos para incluir suporte a eles no Volkyport. Ao usar nosso software, você concorda em cumprir estes termos e respeitar os direitos dos criadores e desenvolvedores de conteúdo."
+        )),
+    ]
+
     def __init__(self, gui):
         super().__init__(gui)
         self.scene_title = _("Disclaimer")
@@ -107,15 +140,19 @@ class DisclaimerScene(BaseScene):
 
         self.load_regions("disclaimer", ['disclaimer_text'])
 
-        self.tags['disclaimer_text'].text = (
-            "Disclaimer\n"
-            "\n"
-            "Volkyport does not endorse or support any form of piracy. All ready-to-run ports included in our software are provided with full respect to the wishes and licenses of the respective copyright holders. We take intellectual property rights very seriously and ensure that our offerings comply with all relevant legal requirements and permissions.\n"
-            "\n"
-            "It is important to note that game files for ports that are not ready-to-run must be obtained legally. Users are required to purchase or otherwise acquire these games through legitimate means to include support for them in Volkyport. By using our software, you agree to abide by these terms and respect the rights of content creators and developers."
-            )
+        # Turkish first; D-pad left/right cycles the language.
+        self.lang_index = 0
+        self._set_disclaimer_text()
 
         self.last_elapsed = None
+
+    def _set_disclaimer_text(self):
+        _code, name, title, body = self.DISCLAIMER_LANGS[self.lang_index]
+        self.scene_title = f"{title} — {name}"
+        self.tags['disclaimer_text'].text = (
+            f"{title}\n\n{body}\n\n"
+            "← →  Türkçe / English / Español / Português"
+        )
 
     def do_draw(self):
         elapsed = self.gui.timers.since('disclaimer_wait') // 1000
@@ -134,6 +171,14 @@ class DisclaimerScene(BaseScene):
 
     def do_update(self, events):
         super().do_update(events)
+
+        # D-pad left/right cycles the disclaimer language (works while waiting too).
+        if events.was_pressed('LEFT') or events.was_pressed('L_LEFT') or events.was_pressed('R_LEFT'):
+            self.lang_index = (self.lang_index - 1) % len(self.DISCLAIMER_LANGS)
+            self._set_disclaimer_text()
+        elif events.was_pressed('RIGHT') or events.was_pressed('L_RIGHT') or events.was_pressed('R_RIGHT'):
+            self.lang_index = (self.lang_index + 1) % len(self.DISCLAIMER_LANGS)
+            self._set_disclaimer_text()
 
         elapsed = self.gui.timers.since('disclaimer_wait') // 1000
 
