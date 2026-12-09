@@ -107,7 +107,6 @@ class DisclaimerScene(BaseScene):
             "sahiplerinin isteklerine ve lisanslarına tam saygı gösterilerek sunulmaktadır. "
             "Fikri mülkiyet haklarını çok ciddiye alıyor ve sunduklarımızın tüm yasal "
             "gerekliliklere ve izinlere uygun olmasını sağlıyoruz.\n"
-            "\n"
             "Hazır çalışır olmayan portların oyun dosyalarının yasal yollardan edinilmesi "
             "gerektiğini belirtmek önemlidir. Kullanıcıların bu oyunları Volkyport'a "
             "ekleyebilmek için meşru yollarla satın alması ya da edinmesi gerekir. "
@@ -116,17 +115,14 @@ class DisclaimerScene(BaseScene):
         )),
         ('en', 'English', 'Disclaimer', (
             "Volkyport does not endorse or support any form of piracy. All ready-to-run ports included in our software are provided with full respect to the wishes and licenses of the respective copyright holders. We take intellectual property rights very seriously and ensure that our offerings comply with all relevant legal requirements and permissions.\n"
-            "\n"
             "It is important to note that game files for ports that are not ready-to-run must be obtained legally. Users are required to purchase or otherwise acquire these games through legitimate means to include support for them in Volkyport. By using our software, you agree to abide by these terms and respect the rights of content creators and developers."
         )),
         ('es', 'Español', 'Aviso legal', (
             "Volkyport no respalda ni apoya ninguna forma de piratería. Todos los ports listos para usar incluidos en nuestro software se proporcionan con pleno respeto a los deseos y licencias de los respectivos titulares de derechos de autor. Tomamos muy en serio los derechos de propiedad intelectual y nos aseguramos de que nuestras ofertas cumplan con todos los requisitos legales y permisos pertinentes.\n"
-            "\n"
             "Es importante señalar que los archivos de juego de los ports que no están listos para usar deben obtenerse legalmente. Los usuarios deben comprar o adquirir estos juegos por medios legítimos para incluir soporte para ellos en Volkyport. Al usar nuestro software, aceptas cumplir estos términos y respetar los derechos de los creadores y desarrolladores de contenido."
         )),
         ('pt', 'Português', 'Aviso legal', (
             "O Volkyport não endossa nem apoia nenhuma forma de pirataria. Todos os ports prontos para uso incluídos em nosso software são fornecidos com total respeito aos desejos e licenças dos respectivos detentores de direitos autorais. Levamos os direitos de propriedade intelectual muito a sério e garantimos que nossas ofertas estejam em conformidade com todos os requisitos legais e permissões pertinentes.\n"
-            "\n"
             "É importante observar que os arquivos de jogo dos ports que não estão prontos para uso devem ser obtidos legalmente. Os usuários devem comprar ou adquirir esses jogos por meios legítimos para incluir suporte a eles no Volkyport. Ao usar nosso software, você concorda em cumprir estes termos e respeitar os direitos dos criadores e desenvolvedores de conteúdo."
         )),
     ]
@@ -150,7 +146,7 @@ class DisclaimerScene(BaseScene):
         _code, name, title, body = self.DISCLAIMER_LANGS[self.lang_index]
         self.scene_title = f"{title} — {name}"
         self.tags['disclaimer_text'].text = (
-            f"{title}\n\n{body}\n\n"
+            f"{title}\n{body}\n"
             "← →  Türkçe / English / Español / Português"
         )
 
