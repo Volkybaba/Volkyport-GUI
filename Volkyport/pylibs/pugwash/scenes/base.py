@@ -173,7 +173,8 @@ class BaseScene:
         if not self.active:
             self.gui.animations.change_scene()
             self.active = True
-            self.gui.sounds.easy_music(self.music, volume=max(0, min(self.music_volume, 128)))
+            if self.music is not None:
+                self.gui.sounds.easy_music(self.music, volume=max(0, min(self.music_volume, 128)))
             self.gui.set_data("scene.title", self.scene_title)
             self.gui.set_data("scene.tooltip", self.scene_tooltip)
             self.scene_activated()
