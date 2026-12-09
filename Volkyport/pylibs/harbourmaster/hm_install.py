@@ -17,6 +17,52 @@ from .source import raw_download
 from .captain import check_port
 
 
+def _read_files_txt_manifest(files_txt_path):
+    """
+    Read a port files.txt manifest and return the list of installed files
+    as paths relative to the ports folder.
+
+    files.txt lines are "relative/path<TAB>size", with 4 header lines
+    (TR:/EN:/ES:/PT-BR:) that carry no tab and are skipped.
+    Returns [] when the manifest is missing or unreadable.
+    """
+    files = []
+    try:
+        with open(files_txt_path, 'r', encoding='utf-8', errors='replace') as fh:
+            for line in fh:
+                line = line.rstrip('\n').rstrip('\r')
+                if '\t' not in line:
+                    continue
+                path, _size = line.rsplit('\t', 1)
+                path = path.strip()
+                if not path or path.startswith(('TR:', 'EN:', 'ES:', 'PT-BR:')):
+                    continue
+                if is_safe_port_item(path):
+                    files.append(path)
+    except OSError:
+        pass
+    return files
+
+
+def _prune_empty_parents(base_dir, file_path):
+    """
+    Remove empty parent directories of a just-deleted file, bottom-up.
+    Stops at the first non-empty directory (or at base_dir). Never removes
+    base_dir itself. Directories still holding user files are non-empty,
+    so they (and their parents) survive.
+    """
+    try:
+        parent = Path(file_path).parent
+    except Exception:
+        return
+    while parent != base_dir and base_dir in parent.parents:
+        try:
+            parent.rmdir()
+        except OSError:
+            break
+        parent = parent.parent
+
+
 class InstallMixin:
     """
     HarbourMaster methods: Installing and uninstalling ports, themes and Volkyport itself.
@@ -532,6 +578,40 @@ class InstallMixin:
         cprint(f"Unable to find a source for <b>{port_name}</b>")
         return 255
 
+    def _port_installed_files(self, port_info):
+        """
+        Return the list of files a port installed, as paths relative to
+        the ports folder.
+
+        Preferred source is the port's files.txt manifest (created at
+        packaging time, lists exactly what the first install put down).
+        That keeps user files added later (game data, files in gamedata/
+        or in the port's top folder) out of the uninstall list.
+
+        Falls back to the port's top-level items when no files.txt is
+        found (older ports); those items are then removed as before.
+        """
+        # files.txt lives inside the port's main folder (and sometimes at
+        # the ports root). Its entries are relative to the ports folder.
+        for item in port_info.get('files', {}):
+            if item in ('port.json',):
+                continue
+            manifest = self.ports_dir / item / 'files.txt'
+            if manifest.is_file():
+                files = _read_files_txt_manifest(manifest)
+                if files:
+                    return files
+        manifest = self.ports_dir / 'files.txt'
+        if manifest.is_file():
+            files = _read_files_txt_manifest(manifest)
+            if files:
+                return files
+        # Fallback: top-level items (old behaviour).
+        items = []
+        for port_file in port_info.get('files', {}):
+            items.extend(get_dict_list(port_info['files'], port_file))
+        return items
+
     def uninstall_port(self, port_name):
         port_info = self.installed_ports.get(port_name.casefold(), None)
         port_loc = self.installed_ports
@@ -553,23 +633,19 @@ class InstallMixin:
 
         # We need to build up a list of all associated files
         # so we only delete the ones that will no longer be associaed with any ports.
+        # File-level (from files.txt when present) so a shared folder does
+        # not hide which individual files belong to which port.
         for item_name, item_info in self.installed_ports.items():
-            # Add all the root dirs/scripts in the port
-            for item in item_info['files']:
-                if item in ('port.json', ):
+            for name in self._port_installed_files(item_info):
+                if name in ('port.json',):
                     continue
-
-                for name in get_dict_list(item_info['files'], item):
-                    add_dict_list_unique(all_items, name, item_name)
+                add_dict_list_unique(all_items, name, item_name)
 
         for item_name, item_info in self.broken_ports.items():
-            # Add all the root dirs/scripts in the port
-            for item in item_info['files']:
-                if item in ('port.json', ):
+            for name in self._port_installed_files(item_info):
+                if name in ('port.json',):
                     continue
-
-                for name in get_dict_list(item_info['files'], item):
-                    add_dict_list_unique(all_items, name, item_name)
+                add_dict_list_unique(all_items, name, item_name)
 
         # from pprint import pprint
         # pprint(all_items)
@@ -578,9 +654,9 @@ class InstallMixin:
         cprint(f"Uninstalling <b>{port_info_name}</b>")
         self.callback.message(_("Removing {port_name}").format(port_name=port_info_name))
 
-        all_port_items = []
-        for port_file in port_info['files']:
-            all_port_items.extend(get_dict_list(port_info['files'], port_file))
+        # Files this port installed (files.txt when present, else top-level items).
+        # User files added after install are not in this list and are kept.
+        all_port_items = self._port_installed_files(port_info)
 
         ports_dir = self.ports_dir
 
@@ -598,29 +674,25 @@ class InstallMixin:
 
         try:
             for item in uninstall_items:
-                item_path = self.ports_dir / item
+                for base_dir in (self.ports_dir, self.scripts_dir):
+                    item_path = base_dir / item
 
-                if item_path.exists():
+                    if not item_path.exists():
+                        continue
+
                     cprint(f"- removing {item}")
                     self.callback.message(f"- {item}")
 
                     if item_path.is_dir():
+                        # No files.txt for this port (fallback): the item is a
+                        # whole directory, remove it as before.
                         shutil.rmtree(item_path)
 
                     elif item_path.is_file():
                         item_path.unlink()
-
-                item_path = self.scripts_dir / item
-
-                if item_path.exists():
-                    cprint(f"- removing {item}")
-                    self.callback.message(f"- {item}")
-
-                    if item_path.is_dir():
-                        shutil.rmtree(item_path)
-
-                    elif item_path.is_file():
-                        item_path.unlink()
+                        # Drop parent dirs that became empty; dirs still
+                        # holding user files are non-empty and survive.
+                        _prune_empty_parents(base_dir, item_path)
 
         except OSError as err:
             logger.error(f"Uninstalling {port_info_name} failed: {err}")
