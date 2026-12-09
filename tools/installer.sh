@@ -297,6 +297,19 @@ if [ ! -z "$RELOCATE_PM" ]; then
   fi
 fi
 
+## dArkOS/ArkOS: also put a launcher in the Tools folder under Options
+## (/opt/system/Tools/), so Volkyport shows up in Tools as well as Ports.
+## The control folder stays where it was detected (eg /roms/ports), only the
+## launcher is copied. Create Tools/ if this dArkOS has none.
+if [ -d "$R/opt/system" ]; then
+  $ESUDO mkdir -p "$R/opt/system/Tools"
+  if [ -f "Volkyport.sh" ]; then
+    $ESUDO cp -vf Volkyport.sh "$R/opt/system/Tools/Volkyport.sh" | tee -a $CUR_TTY
+  elif [ -f "Volkyport/Volkyport.sh" ]; then
+    $ESUDO cp -vf Volkyport/Volkyport.sh "$R/opt/system/Tools/Volkyport.sh" | tee -a $CUR_TTY
+  fi
+fi
+
 if [ "$OS_NAME" = "retrodeck" ]; then
   $ESUDO mkdir -p "$R/${roms_folder}/volkyport"
   $ESUDO mv -vf Volkyport/Volkyport.sh "$R/${roms_folder}/volkyport/Volkyport.sh" | tee -a $CUR_TTY
