@@ -98,10 +98,10 @@ class TempMenuScene(BaseScene):
 
 class DisclaimerScene(BaseScene):
 
-    # Disclaimer in 4 languages: (code, display name, title, body).
+    # Disclaimer in 4 languages: (code, display name, title, accept, quit, body).
     # Turkish first; D-pad left/right cycles TR -> EN -> ES -> PT.
     DISCLAIMER_LANGS = [
-        ('tr', 'Türkçe', 'Feragatname', (
+        ('tr', 'Türkçe', 'Feragatname', 'Kabul', 'Çık', (
             "Volkyport hiçbir şekilde korsanlığı desteklemez ya da onaylamaz. "
             "Yazılımımızda yer alan hazır çalışır portların tamamı, ilgili telif hakkı "
             "sahiplerinin isteklerine ve lisanslarına tam saygı gösterilerek sunulmaktadır. "
@@ -113,15 +113,15 @@ class DisclaimerScene(BaseScene):
             "Yazılımımızı kullanarak bu koşullara uymayı ve içerik üreticilerinin ve "
             "geliştiricilerin haklarına saygı göstermeyi kabul etmiş olursunuz."
         )),
-        ('en', 'English', 'Disclaimer', (
+        ('en', 'English', 'Disclaimer', 'Accept', 'Quit', (
             "Volkyport does not endorse or support any form of piracy. All ready-to-run ports included in our software are provided with full respect to the wishes and licenses of the respective copyright holders. We take intellectual property rights very seriously and ensure that our offerings comply with all relevant legal requirements and permissions.\n"
             "It is important to note that game files for ports that are not ready-to-run must be obtained legally. Users are required to purchase or otherwise acquire these games through legitimate means to include support for them in Volkyport. By using our software, you agree to abide by these terms and respect the rights of content creators and developers."
         )),
-        ('es', 'Español', 'Aviso legal', (
+        ('es', 'Español', 'Aviso legal', 'Aceptar', 'Salir', (
             "Volkyport no respalda ni apoya ninguna forma de piratería. Todos los ports listos para usar incluidos en nuestro software se proporcionan con pleno respeto a los deseos y licencias de los respectivos titulares de derechos de autor. Tomamos muy en serio los derechos de propiedad intelectual y nos aseguramos de que nuestras ofertas cumplan con todos los requisitos legales y permisos pertinentes.\n"
             "Es importante señalar que los archivos de juego de los ports que no están listos para usar deben obtenerse legalmente. Los usuarios deben comprar o adquirir estos juegos por medios legítimos para incluir soporte para ellos en Volkyport. Al usar nuestro software, aceptas cumplir estos términos y respetar los derechos de los creadores y desarrolladores de contenido."
         )),
-        ('pt', 'Português', 'Aviso legal', (
+        ('pt', 'Português', 'Aviso legal', 'Aceitar', 'Sair', (
             "O Volkyport não endossa nem apoia nenhuma forma de pirataria. Todos os ports prontos para uso incluídos em nosso software são fornecidos com total respeito aos desejos e licenças dos respectivos detentores de direitos autorais. Levamos os direitos de propriedade intelectual muito a sério e garantimos que nossas ofertas estejam em conformidade com todos os requisitos legais e permissões pertinentes.\n"
             "É importante observar que os arquivos de jogo dos ports que não estão prontos para uso devem ser obtidos legalmente. Os usuários devem comprar ou adquirir esses jogos por meios legítimos para incluir suporte a eles no Volkyport. Ao usar nosso software, você concorda em cumprir estes termos e respeitar os direitos dos criadores e desenvolvedores de conteúdo."
         )),
@@ -143,12 +143,25 @@ class DisclaimerScene(BaseScene):
         self.last_elapsed = None
 
     def _set_disclaimer_text(self):
-        _code, name, title, body = self.DISCLAIMER_LANGS[self.lang_index]
+        _code, name, title, accept, quit_, body = self.DISCLAIMER_LANGS[self.lang_index]
         self.scene_title = f"{title} — {name}"
         self.tags['disclaimer_text'].text = (
             f"{title}\n{body}\n"
             "← →  Türkçe / English / Español / Português"
         )
+        # If the wait is already over, the A/B labels follow the language too.
+        self._update_buttons()
+
+    def _update_buttons(self):
+        # Only show Accept/Quit once the wait is over; the countdown itself
+        # is not shown on screen.
+        try:
+            elapsed = self.gui.timers.since('disclaimer_wait') // 1000
+        except Exception:
+            return
+        if elapsed >= self.disclaimer_wait:
+            _code, _name, _title, accept, quit_, _body = self.DISCLAIMER_LANGS[self.lang_index]
+            self.set_buttons({'A': accept, 'B': quit_})
 
     def do_draw(self):
         elapsed = self.gui.timers.since('disclaimer_wait') // 1000
@@ -157,9 +170,10 @@ class DisclaimerScene(BaseScene):
 
         if elapsed != self.last_elapsed:
             if elapsed < self.disclaimer_wait:
-                self.tags['button_bar'].bar = [_('Wait {seconds} seconds').format(seconds=self.disclaimer_wait - elapsed)]
+                # No countdown on screen; the wait still applies.
+                self.tags['button_bar'].bar = []
             else:
-                self.set_buttons({'A': _('Accept'), 'B': _('Quit')})
+                self._update_buttons()
 
             self.last_elapsed = elapsed
 
