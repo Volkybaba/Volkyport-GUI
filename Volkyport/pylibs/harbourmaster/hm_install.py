@@ -727,5 +727,19 @@ class InstallMixin:
                     marker.unlink()
                     _prune_empty_parents(ports_dir, marker)
 
+        # Remove the port's launcher script(s) from the ports root.
+        # The .sh is the entry ES shows; if it survives, the port looks
+        # installed and launchable even though its files are gone.
+        # files.txt normally lists it, but do it explicitly as a safety
+        # net so a missing or stale manifest can never leave it behind.
+        for item in port_info.get('files', {}):
+            if not str(item).endswith('.sh'):
+                continue
+            for base_dir in (ports_dir, self.scripts_dir):
+                launcher = base_dir / item
+                if launcher.is_file():
+                    launcher.unlink()
+                    logger.info(f"Removed launcher {item}")
+
         self.callback.message_box(_("Successfully uninstalled {port_name}").format(port_name=port_info_name))
         return 0
