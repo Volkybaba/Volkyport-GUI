@@ -312,7 +312,7 @@
   "Download": "İndir",
   "Theme {theme_name} is not downloaded, would you like to download it?": "{theme_name} teması indirilmedi, indirmek ister misin?",
   "{item_name} (Selected)": "{item_name} (Seçili)",
-  "Please wait.": "Lütfen bekle.",
+  "Please wait.": "Lütfen bekleyin.",
   "Up to date already": "Zaten güncel",
   "You are switching from the {old_release_channel} to the {new_release_channel} version.\n\nDo you want to downgrade?": "{old_release_channel} sürümünden {new_release_channel} sürümüne geçiyorsun.\n\nSürümü düşürmek istiyor musun?",
   "There is a new version of Volkyport ({volkyport_version})\n\nDo you want to upgrade?": "Yeni bir Volkyport sürümü var ({volkyport_version})\n\nYükseltmek istiyor musun?",
