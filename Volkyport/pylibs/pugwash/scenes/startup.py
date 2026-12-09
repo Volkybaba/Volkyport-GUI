@@ -150,17 +150,7 @@ class DisclaimerScene(BaseScene):
             "← →  Türkçe / English / Español / Português"
         )
         # If the wait is already over, the A/B labels follow the language too.
-        self._update_buttons()
-
-    def _update_buttons(self):
-        # Only show Accept/Quit once the wait is over; the countdown itself
-        # is not shown on screen.
-        try:
-            elapsed = self.gui.timers.since('disclaimer_wait') // 1000
-        except Exception:
-            return
-        if elapsed >= self.disclaimer_wait:
-            _code, _name, _title, accept, quit_, _body = self.DISCLAIMER_LANGS[self.lang_index]
+        if self.gui.timers.since('disclaimer_wait') // 1000 >= self.disclaimer_wait:
             self.set_buttons({'A': accept, 'B': quit_})
 
     def do_draw(self):
@@ -169,11 +159,11 @@ class DisclaimerScene(BaseScene):
         elapsed = min(elapsed, self.disclaimer_wait)
 
         if elapsed != self.last_elapsed:
-            if elapsed < self.disclaimer_wait:
-                # No countdown on screen; the wait still applies.
-                self.tags['button_bar'].bar = []
-            else:
-                self._update_buttons()
+            if elapsed >= self.disclaimer_wait:
+                # No countdown on screen; the wait still applies. Show the
+                # A/B buttons in the current disclaimer language.
+                _code, _name, _title, accept, quit_, _body = self.DISCLAIMER_LANGS[self.lang_index]
+                self.set_buttons({'A': accept, 'B': quit_})
 
             self.last_elapsed = elapsed
 
