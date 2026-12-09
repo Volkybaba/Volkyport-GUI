@@ -707,5 +707,25 @@ class InstallMixin:
             del port_loc[port_name.casefold()]
             return 1
 
+        # Success: drop the port from the in-memory registry. Previously
+        # this only happened on the error path, so a successfully
+        # uninstalled port kept showing as installed and a reinstall was
+        # blocked until the next full rescan.
+        del port_loc[port_name.casefold()]
+
+        # Remove the port's port.json marker(s). files.txt does not list
+        # port.json, so it survived uninstall; load_ports() then re-detected
+        # the leftover folder (user files) as an installed/broken port,
+        # which froze the port list on return and blocked reinstall.
+        # User files in the folder are untouched; without port.json the
+        # folder is simply ignored by the port scanner.
+        for item in port_info.get('files', {}):
+            folder = ports_dir / item
+            if folder.is_dir():
+                marker = folder / 'port.json'
+                if marker.is_file():
+                    marker.unlink()
+                    _prune_empty_parents(ports_dir, marker)
+
         self.callback.message_box(_("Successfully uninstalled {port_name}").format(port_name=port_info_name))
         return 0
