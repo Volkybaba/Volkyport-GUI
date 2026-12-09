@@ -586,7 +586,8 @@ class InstallMixin:
         Preferred source is the port's files.txt manifest (created at
         packaging time, lists exactly what the first install put down).
         That keeps user files added later (game data, files in gamedata/
-        or in the port's top folder) out of the uninstall list.
+        or game/, or files unpacked straight into the port's top folder)
+        out of the uninstall list.
 
         Falls back to the port's top-level items when no files.txt is
         found (older ports); those items are then removed as before.
@@ -684,9 +685,15 @@ class InstallMixin:
                     self.callback.message(f"- {item}")
 
                     if item_path.is_dir():
-                        # No files.txt for this port (fallback): the item is a
-                        # whole directory, remove it as before.
-                        shutil.rmtree(item_path)
+                        # No files.txt for this port (fallback): we cannot
+                        # tell install files from user files inside this
+                        # directory (game/, gamedata/, or files unpacked
+                        # straight into the port folder), so never rmtree
+                        # it. Only remove it when it is already empty.
+                        try:
+                            item_path.rmdir()
+                        except OSError:
+                            logger.info(f"Keeping non-empty directory {item} (may hold user files).")
 
                     elif item_path.is_file():
                         item_path.unlink()
