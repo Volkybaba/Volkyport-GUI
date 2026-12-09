@@ -126,12 +126,22 @@ def detect_paths(root="/", cwd=None, environ=None, home=None, df_output=None):
         scripts_dir = Path("/roms/ports")
 
     elif _p("/storage/roms/ports_scripts").is_dir():
-        tools_dir   = Path("/storage/roms/ports")
+        ## JELOS/AmberELEC: share the config with dArkOS when /storage/roms/tools
+        ## exists (same SD2, /roms2/tools on dArkOS), so both OSes use one config.
+        if _p("/storage/roms/tools").is_dir():
+            tools_dir = Path("/storage/roms/tools")
+        else:
+            tools_dir = Path("/storage/roms/ports")
         ports_dir   = Path("/storage/roms/ports")
         scripts_dir = Path("/storage/roms/ports_scripts")
 
     elif _p("/storage/roms/ports").is_dir():
-        tools_dir   = Path("/storage/roms/ports")
+        ## JELOS/AmberELEC: share the config with dArkOS when /storage/roms/tools
+        ## exists (same SD2, /roms2/tools on dArkOS), so both OSes use one config.
+        if _p("/storage/roms/tools").is_dir():
+            tools_dir = Path("/storage/roms/tools")
+        else:
+            tools_dir = Path("/storage/roms/ports")
         ports_dir   = Path("/storage/roms/ports")
         scripts_dir = Path("/storage/roms/ports")
 
