@@ -30,4 +30,17 @@ fi
 "$DOSBOX_BIN" -conf "$GAMEDIR/archimed-rocknix.conf" -exit >> "$LOGFILE" 2>&1
 
 [ -n "$GPTK_PID" ] && kill "$GPTK_PID" 2>/dev/null
+
+# ES donus kontrolu: DOSBox cikisi Sway'i takili birakabiliyor (2026-12-09).
+# ES calismiyorsa Sway'i tamamen oldurup essway'i sifirdan baslat.
+sleep 3
+if ! pgrep -x emulationstation >/dev/null 2>&1; then
+  echo "ES yok, Sway kurtarma yapiliyor" >> "$LOGFILE"
+  systemctl stop essway.service 2>/dev/null
+  pkill -9 sway 2>/dev/null
+  pkill -9 emulationstation 2>/dev/null
+  sleep 3
+  systemctl start essway.service 2>/dev/null
+fi
+
 echo "=== end $(date) ===" >> "$LOGFILE"
