@@ -27,11 +27,16 @@ if [ -x "$GPTOKEYB_BIN" ] && [ -f "$GAMEDIR/archimed.gptk" ]; then
   sleep 1
 fi
 
-# Kurtarma izleyicisini DOSBox calismadan ONCE ayri oturumda baslat:
-# oyun bitince ES, oyun betigini oldurebildigi icin bitis kurtarmasi
-# betik icinde calismaz; izleyici DOSBox'un bitmesini bekleyip ES'yi dondurur.
-if [ -f /storage/roms/ports/volky-es-recover.sh ]; then
-  setsid nohup /storage/roms/ports/volky-es-recover.sh >/tmp/volky-recover.log 2>&1 < /dev/null &
+# Kurtarma izleyicisini DOSBox calismadan ONCE systemd-run ile baslat:
+# setsid/nohup cgroup'dan cikarmaz — essway stop izleyiciyi de oldurur.
+# volky_detach (systemd-run transient unit) ayri cgroup acar, izleyici
+# essway durunca da yasar; DOSBox'un bitmesini bekleyip ES'yi dondurur.
+if [ -f /storage/roms/ports/volky-common.sh ]; then
+  source /storage/roms/ports/volky-common.sh
+  volky_os_detect
+  if [ -f /storage/roms/ports/volky-es-recover.sh ]; then
+    volky_detach /storage/roms/ports/volky-es-recover.sh
+  fi
 fi
 
 "$DOSBOX_BIN" -conf "$GAMEDIR/archimed-rocknix.conf" -exit >> "$LOGFILE" 2>&1
