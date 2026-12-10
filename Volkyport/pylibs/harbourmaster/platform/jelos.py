@@ -40,3 +40,7 @@ class PlatformJELOS(PlatformBase):
 
 class PlatformROCKNIX(PlatformJELOS):
     ES_NAME = 'weston'
+    # ROCKNIX SDL maps the built-in pad's physical A to SDL B and physical B
+    # to SDL A (verified live on RG353V 2026-12-09); pugwash's xbox fix
+    # swaps them back. dArkOS/AmberELEC are unaffected.
+    WANT_XBOX_FIX = True
