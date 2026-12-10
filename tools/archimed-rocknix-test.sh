@@ -31,16 +31,12 @@ fi
 
 [ -n "$GPTK_PID" ] && kill "$GPTK_PID" 2>/dev/null
 
-# ES donus kontrolu: DOSBox cikisi Sway'i takili birakabiliyor (2026-12-09).
-# ES calismiyorsa Sway'i tamamen oldurup essway'i sifirdan baslat.
-sleep 3
-if ! pgrep -x emulationstation >/dev/null 2>&1; then
-  echo "ES yok, Sway kurtarma yapiliyor" >> "$LOGFILE"
-  systemctl stop essway.service 2>/dev/null
-  pkill -9 sway 2>/dev/null
-  pkill -9 emulationstation 2>/dev/null
-  sleep 3
-  systemctl start essway.service 2>/dev/null
+# ES donus kurtarma: volky-common v3.1'deki volky_es_recover kullanilir
+# (ROCKNIX platform duzeltmesi, oyun betigine gomulmez).
+# volky-common kaynagi: /storage/roms/ports/volky-common.sh (v3.1+)
+if [ -f /storage/roms/ports/volky-common.sh ]; then
+  source /storage/roms/ports/volky-common.sh
+  volky_es_recover
 fi
 
 echo "=== end $(date) ===" >> "$LOGFILE"

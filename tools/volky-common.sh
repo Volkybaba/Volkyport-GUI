@@ -3,6 +3,9 @@
 # Kullanim: betik kendi klasorunden source eder:
 #   DIR="$(dirname "$0")"; source "$DIR/volky-common.sh"
 # Sonra: volky_os_detect, volky_es_stop, volky_es_start, volky_detach kullanilir.
+# v3.1 (2026-12-10): volky_es_recover eklendi — ROCKNIX'te oyun cikisi ES
+#   donmezse Sway'i tamamen oldurup essway'i sifirdan baslatir
+#   (servis restart yetmiyor; DOSBox-Staging cikisi Sway'i takili birakti).
 # v3 (2026-12-09): ROCKNIX destegi eklendi.
 #   - ROCKNIX os-release'de OS_NAME="ROCKNIX"; ES servisi essway.service;
 #     /storage/.config/distribution YOK (AmberELEC'ten ayirir); root kullanici.
@@ -102,6 +105,29 @@ volky_es_start() {
   fi
   $VOLKY_SUDO systemctl start "$VOLKY_ES_SERVICE" 2>/dev/null
   $VOLKY_SUDO chvt 1 2>/dev/null
+}
+
+# --- ES kurtarma (oyun cikisi ES donmezse) ---
+# ROCKNIX: Wayland oyunu (DOSBox-Staging vb.) cikisi Sway'i takili birakabiliyor;
+# ES sureci yok, essway servisi "activating" dongusunde kaliyor, EGL baslamiyor.
+# Servis restart yetmez — Sway'i tamamen oldurup essway'i sifirdan baslatmak gerekir.
+# dArkOS/AmberELEC'te bu dal calismaz, yalniz volky_es_start yapilir.
+# Kullanim: oyun bitince `volky_es_recover` cagir.
+volky_es_recover() {
+  sleep 3
+  if pgrep -f "/usr/bin/emulationstation" >/dev/null 2>&1; then
+    $VOLKY_SUDO chvt 1 2>/dev/null
+    return 0
+  fi
+  if [ "$VOLKY_OS" = "rocknix" ]; then
+    $VOLKY_SUDO systemctl stop "$VOLKY_ES_SERVICE" 2>/dev/null
+    pkill -9 sway 2>/dev/null
+    pkill -9 -f "/usr/bin/emulationstation" 2>/dev/null
+    sleep 3
+    $VOLKY_SUDO systemctl start "$VOLKY_ES_SERVICE" 2>/dev/null
+  else
+    volky_es_start
+  fi
 }
 
 # --- Ayri calistir (ES durunca olmemek icin transient service) ---
