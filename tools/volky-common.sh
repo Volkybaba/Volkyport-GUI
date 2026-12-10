@@ -3,6 +3,15 @@
 # Kullanim: betik kendi klasorunden source eder:
 #   DIR="$(dirname "$0")"; source "$DIR/volky-common.sh"
 # Sonra: volky_os_detect, volky_es_stop, volky_es_start, volky_detach kullanilir.
+# v3.3 (2026-12-10): volky_es_recover artik VOLKY_OS bossa kendi algilar
+#   (baslatici volky_os_detect cagirmayi unutsa bile ROCKNIX dali calisir).
+#   Hata: archimed-test.sh detect cagirmadigi icin VOLKY_OS bos kaliyor,
+#   ROCKNIX dali hic calismiyor, volky_es_start (yalniz chvt 1) Sway'i
+#   duzeltmiyordu — DOSBox cikisi siyah ekran.
+# v3.2 (2026-12-10): volky_es_recover duzeltmesi — ROCKNIX'te ES calisiyor
+#   olsa bile Sway takili kalabildigi icin erken cikis kaldirildi; ROCKNIX'te
+#   her zaman tam restart (essway durdur + sway/ES oldur + essway baslat).
+#   Hata: pgrep ES bulunca yalniz chvt 1 yapip donuyordu, Sway takili kaliyordu.
 # v3.1 (2026-12-10): volky_es_recover eklendi — ROCKNIX'te oyun cikisi ES
 #   donmezse Sway'i tamamen oldurup essway'i sifirdan baslatir
 #   (servis restart yetmiyor; DOSBox-Staging cikisi Sway'i takili birakti).
@@ -115,19 +124,22 @@ volky_es_start() {
 # Kullanim: oyun bitince `volky_es_recover` cagir.
 volky_es_recover() {
   sleep 3
-  if pgrep -f "/usr/bin/emulationstation" >/dev/null 2>&1; then
-    $VOLKY_SUDO chvt 1 2>/dev/null
-    return 0
-  fi
+  [ -z "$VOLKY_OS" ] && volky_os_detect
   if [ "$VOLKY_OS" = "rocknix" ]; then
+    # ROCKNIX: Sway oyun cikisinda takili kalabilir; ES calisiyor olsa bile
+    # tam restart gerekir (erken cikis Sway'i oldurmedigi icin siyah ekran).
     $VOLKY_SUDO systemctl stop "$VOLKY_ES_SERVICE" 2>/dev/null
     pkill -9 sway 2>/dev/null
     pkill -9 -f "/usr/bin/emulationstation" 2>/dev/null
     sleep 3
     $VOLKY_SUDO systemctl start "$VOLKY_ES_SERVICE" 2>/dev/null
-  else
-    volky_es_start
+    return 0
   fi
+  if pgrep -f "/usr/bin/emulationstation" >/dev/null 2>&1; then
+    $VOLKY_SUDO chvt 1 2>/dev/null
+    return 0
+  fi
+  volky_es_start
 }
 
 # --- Ayri calistir (ES durunca olmemek icin transient service) ---

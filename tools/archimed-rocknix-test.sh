@@ -36,6 +36,7 @@ fi
 # volky-common kaynagi: /storage/roms/ports/volky-common.sh (v3.1+)
 if [ -f /storage/roms/ports/volky-common.sh ]; then
   source /storage/roms/ports/volky-common.sh
+  volky_os_detect
   volky_es_recover
 fi
 
