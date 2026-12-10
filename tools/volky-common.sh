@@ -1,0 +1,122 @@
+#!/bin/bash
+# volky-common.sh — Ortak OS algilama + yardimcilar (dArkOS + AmberELEC + ROCKNIX)
+# Kullanim: betik kendi klasorunden source eder:
+#   DIR="$(dirname "$0")"; source "$DIR/volky-common.sh"
+# Sonra: volky_os_detect, volky_es_stop, volky_es_start, volky_detach kullanilir.
+# v3 (2026-12-09): ROCKNIX destegi eklendi.
+#   - ROCKNIX os-release'de OS_NAME="ROCKNIX"; ES servisi essway.service;
+#     /storage/.config/distribution YOK (AmberELEC'ten ayirir); root kullanici.
+#   - volky_es_start artik ES zaten calisiyorsa bile chvt 1 yapar
+#     (AquaNox v19: Xorg sonrasi siyah ekran duzeltmesi).
+#   - volky_detach gorece yolu mutlak yola cevirir
+#     (systemd-run gorece yol bulamaz).
+# v2 (2026-12-08): OS algilama duzeltildi — /storage/.config dizin varligi
+# dArkOS'ta da dogru oldugu icin yanlislikla AmberELEC algiliyordu (v1 hatasi).
+# Simdi: os-release + mountpoint kontrolu kullaniliyor.
+
+# --- OS algila ---
+# ROCKNIX: os-release'de ROCKNIX yazar; ES servisi essway.service.
+# AmberELEC: os-release'de AmberELEC yazar, VEYA /storage gercek mount + distribution klasoru var.
+# dArkOS: /opt/system var, os-release Debian.
+# ES servis adi OS'e gore degisir: ROCKNIX essway.service, AmberELEC emustation.service, dArkOS emulationstation.service.
+if grep -qi rocknix /etc/os-release 2>/dev/null; then
+  VOLKY_OS="rocknix"
+  VOLKY_ROMS="/storage/roms"
+  VOLKY_PORTS="/storage/roms/ports"
+  VOLKY_TOOLS="/storage/roms/tools"
+  VOLKY_SUDO=""
+  VOLKY_USER="root"
+  VOLKY_ES_SERVICE="essway.service"
+elif grep -qi amberelec /etc/os-release 2>/dev/null; then
+  VOLKY_OS="amberelec"
+  VOLKY_ROMS="/storage/roms"
+  VOLKY_PORTS="/storage/roms/ports"
+  VOLKY_TOOLS="/storage/roms/tools"
+  VOLKY_SUDO=""
+  VOLKY_USER="root"
+  VOLKY_ES_SERVICE="emustation.service"
+elif mountpoint -q /storage 2>/dev/null && [ -d /storage/.config/distribution ]; then
+  VOLKY_OS="amberelec"
+  VOLKY_ROMS="/storage/roms"
+  VOLKY_PORTS="/storage/roms/ports"
+  VOLKY_TOOLS="/storage/roms/tools"
+  VOLKY_SUDO=""
+  VOLKY_USER="root"
+  VOLKY_ES_SERVICE="emustation.service"
+elif [ -d /opt/system ]; then
+  VOLKY_OS="darkos"
+  VOLKY_ROMS="/roms2"
+  VOLKY_PORTS="/roms2/ports"
+  VOLKY_TOOLS="/roms2/tools"
+  VOLKY_SUDO="sudo -n"
+  VOLKY_USER="$(id -un)"
+  VOLKY_ES_SERVICE="emulationstation.service"
+else
+  # Bilinmeyen: dArkOS varsay
+  VOLKY_OS="darkos"
+  VOLKY_ROMS="/roms2"
+  VOLKY_PORTS="/roms2/ports"
+  VOLKY_TOOLS="/roms2/tools"
+  VOLKY_SUDO="sudo -n"
+  VOLKY_USER="$(id -un)"
+  VOLKY_ES_SERVICE="emulationstation.service"
+fi
+
+# --- PortMaster control.txt bul ---
+volky_find_control() {
+  local c=""
+  if [ "$VOLKY_OS" = "amberelec" ] || [ "$VOLKY_OS" = "rocknix" ]; then
+    for c in "$VOLKY_TOOLS/PortMaster/control.txt" "$VOLKY_PORTS/PortMaster/control.txt" "/opt/system/Tools/PortMaster/control.txt"; do
+      [ -f "$c" ] && { echo "$c"; return 0; }
+    done
+  else
+    for c in "/opt/system/Tools/PortMaster/control.txt" "/opt/tools/PortMaster/control.txt" "$VOLKY_PORTS/PortMaster/control.txt" "$VOLKY_TOOLS/PortMaster/control.txt"; do
+      [ -f "$c" ] && { echo "$c"; return 0; }
+    done
+  fi
+  return 1
+}
+
+# --- ES durdur / baslat ---
+# AmberELEC'te servis adi emustation.service (emulationstation.service yok).
+# ROCKNIX'te essway.service. systemctl stop dogru servisi durdurur ve
+# yeniden baslamayi engeller; sureci dogrudan oldurmek servisin (Restart)
+# onu geri getirmesine yol acar.
+volky_es_stop() {
+  $VOLKY_SUDO systemctl stop "$VOLKY_ES_SERVICE" 2>/dev/null
+  sleep 1
+  if pgrep -f "/usr/bin/emulationstation" >/dev/null 2>&1; then
+    pkill -TERM -f "/usr/bin/emulationstation" 2>/dev/null
+    sleep 2
+    if pgrep -f "/usr/bin/emulationstation" >/dev/null 2>&1; then
+      pkill -KILL -f "/usr/bin/emulationstation" 2>/dev/null
+      sleep 1
+    fi
+  fi
+}
+volky_es_start() {
+  # ES zaten calisiyorsa bile chvt 1 yap (Xorg sonrasi siyah ekran duzeltmesi).
+  if pgrep -f "/usr/bin/emulationstation" >/dev/null 2>&1; then
+    $VOLKY_SUDO chvt 1 2>/dev/null
+    return 0
+  fi
+  $VOLKY_SUDO systemctl start "$VOLKY_ES_SERVICE" 2>/dev/null
+  $VOLKY_SUDO chvt 1 2>/dev/null
+}
+
+# --- Ayri calistir (ES durunca olmemek icin transient service) ---
+# Kullanim: volky_detach "$0" --detached [diger argumanlar]
+# Cagiran betik --detached degilse bunu cagirip cikmali.
+# Gorece yol mutlak yola cevrilir (systemd-run gorece yol bulamaz).
+volky_detach() {
+  local unit="volky-run-$(date +%s)"
+  local script_abs
+  script_abs="$(readlink -f "$1" 2>/dev/null || echo "$1")"
+  shift
+  if [ "$VOLKY_OS" = "amberelec" ] || [ "$VOLKY_OS" = "rocknix" ]; then
+    systemd-run --unit="$unit" -- bash "$script_abs" "$@" >> "$VOLKY_LOG" 2>&1
+  else
+    sudo -n systemd-run --unit="$unit" --uid="$VOLKY_USER" -- bash "$script_abs" "$@" >> "$VOLKY_LOG" 2>&1
+  fi
+  return $?
+}
