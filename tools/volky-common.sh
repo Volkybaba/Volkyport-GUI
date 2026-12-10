@@ -3,6 +3,13 @@
 # Kullanim: betik kendi klasorunden source eder:
 #   DIR="$(dirname "$0")"; source "$DIR/volky-common.sh"
 # Sonra: volky_os_detect, volky_es_stop, volky_es_start, volky_detach kullanilir.
+# v3.4 (2026-12-10): volky_detach VOLKY_LOG duzeltmesi + ayri kurtarma betigi.
+#   Hata: systemctl stop essway, ES'nin alt sureci olan oyun betigini de
+#   olduruyor (cgroup) — volky_es_recover dogrudan cagrilinca stop adiminda
+#   betik oluyor, start hic calismiyordu. Cozum: kurtarma volky-es-recover.sh
+#   olarak ayri betik, volky_detach (systemd-run transient service) ile
+#   essway'den bagimsiz calistirilir. Ayrica VOLKY_LOG hic tanimli degildi,
+#   detach redirect hatasi veriyordu — varsayilan /tmp/volky.log eklendi.
 # v3.3 (2026-12-10): volky_es_recover artik VOLKY_OS bossa kendi algilar
 #   (baslatici volky_os_detect cagirmayi unutsa bile ROCKNIX dali calisir).
 #   Hata: archimed-test.sh detect cagirmadigi icin VOLKY_OS bos kaliyor,
@@ -149,12 +156,13 @@ volky_es_recover() {
 volky_detach() {
   local unit="volky-run-$(date +%s)"
   local script_abs
+  local log="${VOLKY_LOG:-/tmp/volky.log}"
   script_abs="$(readlink -f "$1" 2>/dev/null || echo "$1")"
   shift
   if [ "$VOLKY_OS" = "amberelec" ] || [ "$VOLKY_OS" = "rocknix" ]; then
-    systemd-run --unit="$unit" -- bash "$script_abs" "$@" >> "$VOLKY_LOG" 2>&1
+    systemd-run --unit="$unit" -- bash "$script_abs" "$@" >> "$log" 2>&1
   else
-    sudo -n systemd-run --unit="$unit" --uid="$VOLKY_USER" -- bash "$script_abs" "$@" >> "$VOLKY_LOG" 2>&1
+    sudo -n systemd-run --unit="$unit" --uid="$VOLKY_USER" -- bash "$script_abs" "$@" >> "$log" 2>&1
   fi
   return $?
 }

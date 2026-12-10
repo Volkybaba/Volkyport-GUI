@@ -31,13 +31,18 @@ fi
 
 [ -n "$GPTK_PID" ] && kill "$GPTK_PID" 2>/dev/null
 
-# ES donus kurtarma: volky-common v3.1'deki volky_es_recover kullanilir
-# (ROCKNIX platform duzeltmesi, oyun betigine gomulmez).
-# volky-common kaynagi: /storage/roms/ports/volky-common.sh (v3.1+)
+# ES donus kurtarma: volky-es-recover.sh ayri transient service olarak
+# calistirilir (volky_detach). Dogrudan cagrilirsa systemctl stop essway
+# oyun betigini de oldurur (cgroup), start hic calismaz.
+# volky-common kaynagi: /storage/roms/ports/volky-common.sh (v3.4+)
 if [ -f /storage/roms/ports/volky-common.sh ]; then
   source /storage/roms/ports/volky-common.sh
   volky_os_detect
-  volky_es_recover
+  if [ -f /storage/roms/ports/volky-es-recover.sh ]; then
+    volky_detach /storage/roms/ports/volky-es-recover.sh
+  else
+    volky_es_recover
+  fi
 fi
 
 echo "=== end $(date) ===" >> "$LOGFILE"
