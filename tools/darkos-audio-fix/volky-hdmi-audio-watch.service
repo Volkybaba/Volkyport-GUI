@@ -1,0 +1,13 @@
+[Unit]
+Description=HDMI audio watcher - hoparlore otomatik donus
+After=sound.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/volky-hdmi-audio-watch.sh
+Restart=always
+RestartSec=5
+User=ark
+
+[Install]
+WantedBy=multi-user.target

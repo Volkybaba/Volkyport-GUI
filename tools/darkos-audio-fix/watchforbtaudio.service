@@ -1,0 +1,14 @@
+[Unit]
+Description=Bluetooth audio watcher - hoparlore otomatik donus
+After=bluetooth.service sound.target
+Wants=bluetooth.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/watchforbtaudio.sh
+Restart=always
+RestartSec=5
+User=ark
+
+[Install]
+WantedBy=multi-user.target
