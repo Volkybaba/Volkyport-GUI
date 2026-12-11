@@ -45,7 +45,7 @@ fi
 
 # dArkOS ozellestirmeleri (calisan OS dArkOS ise)
 if [ -d /opt/system ]; then
-  tar -cf "$YEDEK/darkos-opt-system-$TARIH.tar" /opt/system 2>/dev/null
+  tar -cf "$YEDEK/darkos-opt-system-$TARIH.tar" /opt/system /etc/systemd/system /home/ark/*.sh 2>/dev/null
   echo "darkos yedegi tamam"
 fi
 
