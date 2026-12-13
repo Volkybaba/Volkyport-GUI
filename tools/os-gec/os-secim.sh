@@ -1,7 +1,7 @@
 #!/bin/bash
 echo "$(date) basladi args=$* tty=$(tty)" >> /tmp/os-secim.log 2>/dev/null; trap 'echo "$(date) cikis rc=$?" >> /tmp/os-secim.log' EXIT
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
-for db in /opt/system/volky-tools/gamecontrollerdb.txt /storage/.config/volky-tools/gamecontrollerdb.txt /storage/.config/modules/gamecontrollerdb.txt /userdata/roms/tools/gamecontrollerdb.txt /media/volky/ports/Volkyport/gamecontrollerdb.txt /storage/roms/ports/Volkyport/gamecontrollerdb.txt /roms2/ports/Volkyport/gamecontrollerdb.txt /storage/games-external/ports/Volkyport/gamecontrollerdb.txt; do [ -f "$db" ] && export SDL_GAMECONTROLLERCONFIG_FILE="$db" && break; done
+for db in /opt/system/volky-tools/gamecontrollerdb.txt /storage/.config/volky-tools/gamecontrollerdb.txt /storage/.config/modules/gamecontrollerdb.txt /userdata/roms/tools/Volkyport/gamecontrollerdb.txt /media/volky/tools/Volkyport/gamecontrollerdb.txt /roms2/tools/Volkyport/gamecontrollerdb.txt /userdata/roms/tools/gamecontrollerdb.txt /media/volky/ports/Volkyport/gamecontrollerdb.txt /storage/roms/ports/Volkyport/gamecontrollerdb.txt /roms2/ports/Volkyport/gamecontrollerdb.txt /storage/games-external/ports/Volkyport/gamecontrollerdb.txt; do [ -f "$db" ] && export SDL_GAMECONTROLLERCONFIG_FILE="$db" && break; done
 # OS Secimi - 4 OS + Yedek
 # Calistigi OS'i algilar, DEFAULT'u degistirir, OS'e uygun reset atar.
 
@@ -15,7 +15,7 @@ if [ "$OS" = darkos ] && grep -q "<path>/roms[23]/" /etc/emulationstation/es_sys
 
 # --- gamepad ---
 SUDO=""; [ "$OS" = darkos ] && SUDO=sudo
-for g in /opt/system/volky-tools/gptokeyb /storage/.config/volky-tools/gptokeyb /storage/.config/modules/gptokeyb /userdata/roms/tools/gptokeyb /storage/games-external/ports/Volkyport/gptokeyb /roms2/ports/Volkyport/gptokeyb /storage/roms/ports/Volkyport/gptokeyb /media/volky/ports/Volkyport/gptokeyb; do
+for g in /opt/system/volky-tools/gptokeyb /storage/.config/volky-tools/gptokeyb /storage/.config/modules/gptokeyb /userdata/roms/tools/Volkyport/gptokeyb /userdata/roms/tools/gptokeyb /storage/games-external/ports/Volkyport/gptokeyb /roms2/ports/Volkyport/gptokeyb /storage/roms/ports/Volkyport/gptokeyb /media/volky/ports/Volkyport/gptokeyb; do
   [ -x "$g" ] && { $SUDO "$g" dialog -c "$(dirname "$g")/os-secim.gptk" > /tmp/gptk.log 2>&1 & break; }
 done
 sleep 0.3
