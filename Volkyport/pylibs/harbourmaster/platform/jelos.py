@@ -25,14 +25,15 @@ class PlatformJELOS(PlatformBase):
         JELOS_PM_DIR = Path("/storage/.config/Volkyport")
         PM_DIR = self.hm.tools_dir / "Volkyport"
 
-        if not JELOS_PM_DIR.is_dir():
+        if not JELOS_PM_DIR.is_dir() and Path("/usr/config/Volkyport").is_dir():
             shutil.copytree("/usr/config/Volkyport", JELOS_PM_DIR)
 
-        ## Copy the files as per usual.
-        shutil.copy(JELOS_PM_DIR / "control.txt", PM_DIR / "control.txt")
-        # shutil.copy(JELOS_PM_DIR / "gptokeyb", PM_DIR / "gptokeyb")
-        shutil.copy(JELOS_PM_DIR / "gamecontrollerdb.txt", PM_DIR / "gamecontrollerdb.txt")
-        shutil.copy(JELOS_PM_DIR / "mapper.txt", PM_DIR / "mapper.txt")
+        ## Copy the files as per usual (ROCKNIX has no /usr/config/Volkyport,
+        ## and /storage/.config/Volkyport may not exist either).
+        for name in ("control.txt", "gamecontrollerdb.txt", "mapper.txt"):
+            src = JELOS_PM_DIR / name
+            if src.is_file():
+                shutil.copy(src, PM_DIR / name)
 
         for oga_control in JELOS_PM_DIR.glob("oga_controls*"):
             shutil.copy(oga_control, PM_DIR / oga_control.name)
