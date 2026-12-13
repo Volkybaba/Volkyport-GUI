@@ -29,7 +29,11 @@ if [ -f "/etc/os-release" ]; then
   source /etc/os-release
 fi
 
-if [ -d "/Volkyport/" ]; then
+if [ -n "$controlfolder" ] && [ -d "$controlfolder/" ]; then
+  ## Launcher already chose the folder (updates install there); keep it
+  ## instead of guessing another card's old copy.
+  export controlfolder
+elif [ -d "/Volkyport/" ]; then
   export controlfolder="/Volkyport"
 elif [ -d "/opt/system/Tools/Volkyport/" ]; then
   export controlfolder="/opt/system/Tools/Volkyport"
