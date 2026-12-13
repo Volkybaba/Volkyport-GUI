@@ -127,9 +127,12 @@ def main(argv):
             pm.hm = pm.run_task(HarbourMaster, config, temp_dir=temp_dir, callback=pm)
 
         reboot_file = (harbourmaster.HM_TOOLS_DIR / "Volkyport" / ".pugwash-reboot")
-        if not reboot_file.is_file():
-            with pm.enable_cancellable(True):
-                pm.run()
+        if reboot_file.is_file():
+            # Stale restart request (e.g. tools dir != controlfolder, so the
+            # launcher never cleared it): never block the GUI on it.
+            reboot_file.unlink(missing_ok=True)
+        with pm.enable_cancellable(True):
+            pm.run()
 
         if not harbourmaster.HM_TESTING:
             logger.debug(f"{pm.hm}: {pm.hm.platform.ES_NAME}")

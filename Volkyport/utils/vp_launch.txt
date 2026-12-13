@@ -151,15 +151,22 @@ fi
 # export VOLKYPORT_CMDS="--debug"
 # export HM_PERFTEST="Y"
 
-$ESUDO rm -f "${controlfolder}/.pugwash-reboot"
+## The GUI writes .pugwash-reboot under HM_TOOLS_DIR/Volkyport, which is not
+## always controlfolder (ROCKNIX: tools/Volkyport vs ports/Volkyport).
+PM_REBOOT_FILES="${controlfolder}/.pugwash-reboot ${controlfolder}/../tools/Volkyport/.pugwash-reboot"
+$ESUDO rm -f $PM_REBOOT_FILES
 while true; do
   pm_hook_run_pugwash
 
-  if [ -n "$PM_RUN_ONCE" ] || [ ! -f "${controlfolder}/.pugwash-reboot" ]; then
+  PM_REBOOT=""
+  for PM_F in $PM_REBOOT_FILES; do
+    [ -f "$PM_F" ] && PM_REBOOT=1
+  done
+  if [ -n "$PM_RUN_ONCE" ] || [ -z "$PM_REBOOT" ]; then
     break
   fi
 
-  $ESUDO rm -f "${controlfolder}/.pugwash-reboot"
+  $ESUDO rm -f $PM_REBOOT_FILES
 done
 
 ## -- 6. Tidy up.
