@@ -149,9 +149,7 @@ class DisclaimerScene(BaseScene):
             f"{title}\n{body}\n"
             "← →  Türkçe / English / Español / Português"
         )
-        # If the wait is already over, the A/B labels follow the language too.
-        if self.gui.timers.since('disclaimer_wait') // 1000 >= self.disclaimer_wait:
-            self.set_buttons({'A': accept, 'B': quit_})
+        self.set_buttons({'A': accept, 'B': quit_})
 
     def do_draw(self):
         elapsed = self.gui.timers.since('disclaimer_wait') // 1000
@@ -180,6 +178,10 @@ class DisclaimerScene(BaseScene):
             self.lang_index = (self.lang_index + 1) % len(self.DISCLAIMER_LANGS)
             self._set_disclaimer_text()
 
+        # B closes the program immediately, even during the wait.
+        if events.was_pressed('B'):
+            raise harbourmaster.CancelEvent()
+
         elapsed = self.gui.timers.since('disclaimer_wait') // 1000
 
         elapsed = min(elapsed, self.disclaimer_wait)
@@ -204,15 +206,6 @@ class DisclaimerScene(BaseScene):
                         ]
 
                 return True
-
-            if events.was_pressed('B'):
-                self.button_back()
-                if self.gui.message_box(
-                        _("Are you sure you want to exit Volkyport?"),
-                        want_cancel=True):
-
-                    self.gui.do_cancel()
-                    return True
 
 
 class StartupWarningScene(BaseScene):
@@ -280,12 +273,3 @@ class StartupWarningScene(BaseScene):
                     ]
 
                 return True
-
-            if events.was_pressed('B'):
-                self.button_back()
-                if self.gui.message_box(
-                        _("Are you sure you want to exit Volkyport?"),
-                        want_cancel=True):
-
-                    self.gui.do_cancel()
-                    return True

@@ -7,8 +7,14 @@ grep -q " /tmp/volky-easy " /proc/mounts || mount /dev/disk/by-uuid/6B5F-7C97 /t
 mkdir -p /media/usb /roms3 2>/dev/null
 grep -q " /media/usb " /proc/mounts || grep -q " /roms3 " /proc/mounts || { [ -e /dev/disk/by-uuid/0B12-2465 ] && { mount /dev/disk/by-uuid/0B12-2465 /media/usb 2>/dev/null || $SUDO mount /dev/disk/by-uuid/0B12-2465 /media/usb 2>/dev/null; }; }
 # En yeni seti iceren karti sec (dosya adindaki tarih damgasi)
+case "$1" in
+  GERI1) DIRS="/tmp/volky-easy /userdata/roms /roms" ;;
+  GERI2) DIRS="/roms2 /storage/games-external /media/volky /storage/roms" ;;
+  GERI3) DIRS="/roms3 /media/usb /var/media/*" ;;
+  *) DIRS="/tmp/volky-easy /userdata/roms /roms /storage/roms /roms2 /roms3 /media/volky /media/usb /var/media/* /storage/games-external /storage" ;;
+esac
 YD=""; BEST=""
-for d in /tmp/volky-easy /userdata/roms /roms /storage/roms /roms2 /roms3 /media/volky /media/usb /var/media/* /storage/games-external /storage; do
+for d in $DIRS; do
   for f in "$d"/yedek-tripleboot/boot-p3-*.tar; do
     [ -f "$f" ] || continue
     ts=$(basename "$f" | sed 's/boot-p3-//;s/.tar//')

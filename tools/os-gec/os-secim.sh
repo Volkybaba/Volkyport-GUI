@@ -30,27 +30,50 @@ for m in /opt/system/volky-tools/os-menu.py /storage/.config/volky-tools/os-menu
   [ -f "$m" ] && MENU=$m && break
 done
 if [ "$OS" = darkos ]; then grep -q " /roms2 " /proc/mounts || { [ -e /dev/disk/by-uuid/46B6-9500 ] && sudo mount -o uid=1000,gid=1000 /dev/disk/by-uuid/46B6-9500 /roms2 2>/dev/null; }; grep -q " /roms3 " /proc/mounts || { [ -e /dev/disk/by-uuid/0B12-2465 ] && sudo mount -o uid=1000,gid=1000 /dev/disk/by-uuid/0B12-2465 /roms3 2>/dev/null; }; fi
+mkdir -p /media/usb /tmp/volky-easy 2>/dev/null; grep -q ' /tmp/volky-easy ' /proc/mounts || { [ -e /dev/disk/by-uuid/6B5F-7C97 ] && { mount /dev/disk/by-uuid/6B5F-7C97 /tmp/volky-easy 2>/dev/null || $SUDO mount -o uid=1000,gid=1000 /dev/disk/by-uuid/6B5F-7C97 /tmp/volky-easy 2>/dev/null; }; }; grep -q " /media/usb " /proc/mounts || grep -q " /roms3 " /proc/mounts || { [ -e /dev/disk/by-uuid/0B12-2465 ] && { mount /dev/disk/by-uuid/0B12-2465 /media/usb 2>/dev/null || $SUDO mount /dev/disk/by-uuid/0B12-2465 /media/usb 2>/dev/null; }; }
 SD3=0; grep -q " /roms3 " /proc/mounts && SD3=1; [ -e /dev/disk/by-uuid/0B12-2465 ] && SD3=1; SD2=0; [ -d /roms2/tools ] && SD2=1; [ -d /media/volky/tools ] && SD2=1; [ -d /storage/games-external/tools ] && SD2=1; [ -e /dev/disk/by-uuid/46B6-9500 ] && grep -q ' /storage/roms ' /proc/mounts && [ -d /storage/roms/tools ] && SD2=1
 { [ "$OS" = batocera ] || [ "$OS" = rocknix ]; } && { mkdir -p /tmp/volky-easy; grep -q " /tmp/volky-easy " /proc/mounts || mount /dev/disk/by-uuid/6B5F-7C97 /tmp/volky-easy 2>/dev/null; }
-LAST=$(ls -t /tmp/volky-easy/yedek-tripleboot/boot-p3-*.tar /userdata/roms/yedek-tripleboot/boot-p3-*.tar /roms/yedek-tripleboot/boot-p3-*.tar /roms2/yedek-tripleboot/boot-p3-*.tar /storage/roms/yedek-tripleboot/boot-p3-*.tar /media/volky/yedek-tripleboot/boot-p3-*.tar /storage/games-external/yedek-tripleboot/boot-p3-*.tar 2>/dev/null | head -1)
-INFO=""; [ -n "$LAST" ] && INFO="Son yedek: $(basename "$LAST" | sed 's/boot-p3-//;s/.tar//') $(du -sh "$(dirname "$LAST")" 2>/dev/null | cut -f1)"
-if [ "$OS" = batocera ]; then xterm -fullscreen -fa monospace -fs 17 -bg blue -fg white -e sh -c "python3 /userdata/roms/tools/os-menu-ansi.py '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); elif [ "$OS" = rocknix ]; then foot -F --override=colors.background=0000aa --override=colors.regular4=0000aa --override=colors.bright4=0000aa --override=colors.foreground=ffffff -f monospace:size=18 sh -c "python3 '$MENU' '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); elif [ "$OS" = darkos ]; then sudo rm -f /tmp/os-choice.txt /tmp/os-err.log; sudo python3 /opt/system/volky-tools/os-menu-sdl.py "$OS" "$SD3" "$INFO" "$SD2" 2>/tmp/os-err.log; OUT=$(cat /tmp/os-choice.txt); else python3 ${MENU%os-menu.py}os-menu-ansi.py "$OS" "$SD3" "$INFO" "$SD2" </dev/tty1 >/dev/tty1 2>/tmp/os-err.log; OUT=$(cat /tmp/os-choice.txt); fi; CHOICE=${OUT%% *}; MLANG=${OUT##* }
+son_yedek() { t=$(ls "$1"/yedek-tripleboot/boot-p3-*.tar 2>/dev/null | sed 's/.*boot-p3-//;s/.tar//' | sort | tail -1); [ -n "$t" ] && echo "$t-$(du -ch "$1"/yedek-tripleboot/*-"$t".tar 2>/dev/null | tail -1 | cut -f1 | sed 's/G$/Gb/;s/M$/Mb/;s/K$/Kb/')"; }
+I1=""; for d in /tmp/volky-easy /userdata/roms /roms; do [ -z "$I1" ] && I1=$(son_yedek "$d"); done
+I2=""; for d in /roms2 /storage/games-external /media/volky; do [ -z "$I2" ] && I2=$(son_yedek "$d"); done
+[ -z "$I2" ] && [ -e /dev/disk/by-uuid/46B6-9500 ] && grep -q ' /storage/roms ' /proc/mounts && I2=$(son_yedek /storage/roms)
+I3=""; for d in /roms3 /media/usb /var/media/*; do [ -z "$I3" ] && I3=$(son_yedek "$d"); done
+INFO="SD1:$I1|SD2:$I2|SD3:$I3"; echo "$INFO" >/tmp/os-info.log
+if [ "$OS" = batocera ]; then xterm -fullscreen -fa monospace -fs 17 -bg blue -fg white -e sh -c "python3 /userdata/roms/tools/os-menu-ansi.py '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); elif [ "$OS" = rocknix ]; then foot -F --override=colors-dark.background=0000aa --override=colors-dark.regular4=0000aa --override=colors-dark.bright4=0000aa --override=colors-dark.foreground=ffffff -f monospace:size=18 sh -c "python3 '$MENU' '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); elif [ "$OS" = darkos ]; then sudo rm -f /tmp/os-choice.txt /tmp/os-err.log; sudo python3 /opt/system/volky-tools/os-menu-sdl.py "$OS" "$SD3" "$INFO" "$SD2" 2>/tmp/os-err.log; OUT=$(cat /tmp/os-choice.txt); else python3 ${MENU%os-menu.py}os-menu-ansi.py "$OS" "$SD3" "$INFO" "$SD2" </dev/tty1 >/dev/tty1 2>/tmp/os-err.log; OUT=$(cat /tmp/os-choice.txt); fi; CHOICE=${OUT%% *}; MLANG=${OUT##* }
 case "$CHOICE" in
   0) CHOICE=ArkOS ;; 1) CHOICE=AMBRELC ;; 2) CHOICE=ROCKNIX ;;
-  3) CHOICE=BATOCERA ;; 4) CHOICE=YEDEK ;; 5) CHOICE=GERI ;; 10) CHOICE=YEDEK1 ;; 11) CHOICE=YEDEK2 ;; 12) CHOICE=YEDEK3 ;; *) CHOICE=CIKIS ;;
+  3) CHOICE=BATOCERA ;; 4) CHOICE=YEDEK ;; 5) CHOICE=GERI ;; 20) CHOICE=GERI1 ;; 21) CHOICE=GERI2 ;; 22) CHOICE=GERI3 ;; 10) CHOICE=YEDEK1 ;; 11) CHOICE=YEDEK2 ;; 12) CHOICE=YEDEK3 ;; *) CHOICE=CIKIS ;;
 esac
 echo "$(date) OS=$OS CHOICE=$CHOICE" >> /tmp/os-secim.log; $SUDO pkill gptokeyb 2>/dev/null; sleep 0.3
-case "$CHOICE" in ArkOS|AMBRELC|ROCKNIX|BATOCERA|YEDEK*|GERI) ;; *) exit 0 ;; esac
+case "$CHOICE" in ArkOS|AMBRELC|ROCKNIX|BATOCERA|YEDEK*|GERI*) ;; *) exit 0 ;; esac
 
-if [ "$CHOICE" = GERI ]; then echo "Yedek geri yukleniyor..." >/dev/tty1; GERI_OK=0; for g in /opt/system/volky-tools/geri-yukle.sh /storage/.config/volky-tools/geri-yukle.sh /storage/.config/modules/geri-yukle.sh /userdata/roms/tools/geri-yukle.sh /roms2/tools/geri-yukle.sh /storage/roms/tools/geri-yukle.sh /media/volky/tools/geri-yukle.sh; do [ -f "$g" ] && { bash "$g" >/tmp/geri.log 2>&1 && GERI_OK=1; break; }; done; cat /tmp/geri.log >/dev/tty1 2>/dev/null; [ $GERI_OK = 1 ] && echo "Geri yuklendi" >/dev/tty1 || echo "GERI YUKLEME EKSIK - log: /tmp/geri.log" >/dev/tty1; sleep 5; exec bash "$0"; fi
+if [ "${CHOICE#GERI}" != "$CHOICE" ]; then echo "SD${CHOICE#GERI} karttan geri yukleme yapiliyor..." >/dev/tty1; clear >/dev/tty1; echo "SD${CHOICE#GERI} karttan geri yukleme yapiliyor..." >/dev/tty1; GERI_OK=0; for g in /opt/system/volky-tools/geri-yukle.sh /storage/.config/volky-tools/geri-yukle.sh /storage/.config/modules/geri-yukle.sh /userdata/roms/tools/geri-yukle.sh /roms2/tools/geri-yukle.sh /storage/roms/tools/geri-yukle.sh /media/volky/tools/geri-yukle.sh; do [ -f "$g" ] && { bash "$g" "$CHOICE" >/tmp/geri.log 2>&1 && GERI_OK=1; break; }; done; cat /tmp/geri.log >/dev/tty1 2>/dev/null; [ $GERI_OK = 1 ] && echo "Geri yuklendi" >/dev/tty1 || echo "GERI YUKLEME EKSIK - log: /tmp/geri.log" >/dev/tty1; sleep 5; exec bash "$0"; fi
 if [ "${CHOICE#YEDEK}" != "$CHOICE" ]; then
-  case "$CHOICE" in YEDEK2) [ -d /roms2 ] || [ -d /storage/roms ] || [ -d /media/volky ] || { echo "SD2 yok" >/dev/tty1; sleep 3; exit 1; } ;; YEDEK3) grep -q " /roms3 " /proc/mounts || mount | grep -q ' /media/usb' || { echo "SD3 yok" >/dev/tty1; sleep 3; exit 1; } ;; esac
-  case "$CHOICE" in YEDEK1) TGT="/userdata/roms /roms /storage/roms /storage";; YEDEK3) TGT="/roms3 /media/usb";; *) TGT="/roms2 /storage/games-external /media/volky /storage/roms";; esac
+  case "$CHOICE" in YEDEK2) [ -d /roms2 ] || [ -d /storage/roms ] || [ -d /media/volky ] || { echo "SD2 yok" >/dev/tty1; sleep 3; exit 1; } ;; YEDEK3) grep -q " /roms3 " /proc/mounts || mount | grep -q 'media/usb' || { echo "SD3 yok" >/dev/tty1; sleep 3; exit 1; } ;; esac
+  case "$CHOICE" in YEDEK1) TGT="/tmp/volky-easy /userdata/roms /roms";; YEDEK3) TGT="/roms3 /media/usb";; *) TGT="/roms2 /storage/games-external /media/volky /storage/roms";; esac
   FREE=""; for d in $TGT; do [ -d "$d" ] && { FREE=$(df -m "$d" 2>/dev/null | awk 'NR>1{print $4; exit}'); break; }; done
   if [ -n "$FREE" ] && [ "$FREE" -lt 2048 ]; then echo "Yetersiz alan: ${FREE}MB" >/dev/tty1; sleep 3; exit 1; fi
   for y in /opt/system/volky-tools/yedek-tripleboot.sh /storage/.config/volky-tools/yedek-tripleboot.sh /storage/.config/modules/yedek-tripleboot.sh /userdata/roms/tools/yedek-tripleboot.sh /roms2/tools/yedek-tripleboot.sh /storage/roms/tools/yedek-tripleboot.sh /media/volky/tools/yedek-tripleboot.sh /storage/games-external/tools/yedek-tripleboot.sh; do
-    case "$MLANG" in en) MSG="Backing up...";; es) MSG="Haciendo copia...";; pt) MSG="Fazendo backup...";; *) MSG="Yedek aliniyor...";; esac
-    [ -f "$y" ] && { if [ "$OS" = batocera ]; then xterm -fullscreen -fa monospace -fs 17 -bg blue -fg white -e sh -c "echo $MSG; sleep 999" & XPID=$!; bash "$y" "$CHOICE" >/tmp/yedek-menu.log 2>&1; kill $XPID; elif [ "$OS" = rocknix ]; then foot -F --override=colors.background=0000aa -f monospace:size=18 sh -c "echo $MSG; sleep 999" & XPID=$!; bash "$y" "$CHOICE" >/tmp/yedek-menu.log 2>&1; kill $XPID; else clear >/dev/tty1; echo "$MSG" >/dev/tty1; bash "$y" "$CHOICE" >/tmp/yedek-menu.log 2>&1; echo "yedek rc=$?" >> /tmp/os-secim.log; fi; exec bash "$0"; }
+    KART=${CHOICE#YEDEK}; case "$MLANG" in en) MSG="Backing up to SD$KART card...";; es) MSG="Copia a la tarjeta SD$KART...";; pt) MSG="Backup para o cartao SD$KART...";; *) MSG="SD$KART karta yedek aliniyor...";; esac
+    [ -f "$y" ] && {
+      cat > /tmp/volky-yedek-ekran.sh <<'EOS'
+#!/bin/sh
+MSG="$1"; MLANG="$2"; START="$3"
+case "$MLANG" in en) LBL="Time";; es) LBL="Tiempo";; pt) LBL="Tempo";; *) LBL="Sure";; esac
+while true; do
+  PCT=0; AD=""; read -r PCT AD < /tmp/yedek-progress.txt 2>/dev/null
+  NOW=$(date +%s); EL=$((NOW-START)); MM=$((EL/60)); SS=$((EL%60))
+  printf '\033[H\033[2J\n\n  %s\n\n  %s: %02d:%02d\n\n  %%%s  %s\n' "$MSG" "$LBL" "$MM" "$SS" "${PCT:-0}" "$AD"
+  sleep 1
+done
+EOS
+      chmod +x /tmp/volky-yedek-ekran.sh
+      echo "0 basliyor" > /tmp/yedek-progress.txt; START=$(date +%s)
+      if [ "$OS" = batocera ]; then xterm -fullscreen -fa monospace -fs 17 -bg blue -fg white -e /tmp/volky-yedek-ekran.sh "$MSG" "$MLANG" "$START" & XPID=$!
+      elif [ "$OS" = rocknix ]; then foot -F --override=colors-dark.background=0000aa --override=colors-dark.foreground=ffffff -f monospace:size=18 /tmp/volky-yedek-ekran.sh "$MSG" "$MLANG" "$START" & XPID=$!
+      else /tmp/volky-yedek-ekran.sh "$MSG" "$MLANG" "$START" >/dev/tty1 2>/dev/null & XPID=$!; fi
+      bash "$y" "$CHOICE" >/tmp/yedek-menu.log 2>&1; echo "yedek rc=$?" >> /tmp/os-secim.log; kill $XPID 2>/dev/null
+      exec bash "$0"; }
   done
   dialog --msgbox "Yedek betigi bulunamadi" 6 40
   exit 1
