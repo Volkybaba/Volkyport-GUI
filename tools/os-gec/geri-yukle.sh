@@ -4,8 +4,16 @@
 SUDO=""; command -v sudo >/dev/null 2>&1 && [ -d /opt/system ] && SUDO=sudo
 mkdir -p /tmp/volky-easy
 grep -q " /tmp/volky-easy " /proc/mounts || mount /dev/disk/by-uuid/6B5F-7C97 /tmp/volky-easy 2>/dev/null || $SUDO mount /dev/disk/by-uuid/6B5F-7C97 /tmp/volky-easy 2>/dev/null
-for d in /tmp/volky-easy /userdata/roms /roms /storage/roms /roms2 /media/volky /storage/games-external /storage; do
-  [ -d "$d/yedek-tripleboot" ] && YD="$d/yedek-tripleboot" && break
+mkdir -p /media/usb /roms3 2>/dev/null
+grep -q " /media/usb " /proc/mounts || grep -q " /roms3 " /proc/mounts || { [ -e /dev/disk/by-uuid/0B12-2465 ] && { mount /dev/disk/by-uuid/0B12-2465 /media/usb 2>/dev/null || $SUDO mount /dev/disk/by-uuid/0B12-2465 /media/usb 2>/dev/null; }; }
+# En yeni seti iceren karti sec (dosya adindaki tarih damgasi)
+YD=""; BEST=""
+for d in /tmp/volky-easy /userdata/roms /roms /storage/roms /roms2 /roms3 /media/volky /media/usb /var/media/* /storage/games-external /storage; do
+  for f in "$d"/yedek-tripleboot/boot-p3-*.tar; do
+    [ -f "$f" ] || continue
+    ts=$(basename "$f" | sed 's/boot-p3-//;s/.tar//')
+    if [ -z "$BEST" ] || [ "$ts" \> "$BEST" ]; then BEST="$ts"; YD="$d/yedek-tripleboot"; fi
+  done
 done
 [ -n "$YD" ] || { echo "HATA: yedek klasoru bulunamadi"; exit 1; }
 echo "Yedek klasoru: $YD"

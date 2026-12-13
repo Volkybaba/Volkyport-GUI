@@ -10,6 +10,8 @@ if [ -d /userdata/roms ]; then OS=batocera
 elif [ -f /storage/.config/system/configs/system.cfg ]; then OS=rocknix
 elif [ -d /storage/.config/distribution ]; then OS=amber
 else OS=darkos; fi
+if [ "$OS" = darkos ] && [ -z "$VOLKY_DETACH" ] && grep -q "<path>/roms[23]/" /etc/emulationstation/es_systems.cfg; then sudo rm -f /tmp/os-secim.log /tmp/os-err.log /tmp/os-choice.txt; sudo systemd-run --no-block --unit=volky-os-secim --collect -E VOLKY_DETACH=1 /bin/bash "$0" >/dev/null 2>&1; exit 0; fi
+if [ "$OS" = darkos ] && grep -q "<path>/roms[23]/" /etc/emulationstation/es_systems.cfg; then bash "/opt/system/Advanced/Switch to Main SD for Roms.sh"; sleep 3; sudo systemctl stop emulationstation; VOLKY_AUTO=1 bash "$0"; sudo systemctl start emulationstation; exit 0; fi
 
 # --- gamepad ---
 SUDO=""; [ "$OS" = darkos ] && SUDO=sudo
@@ -27,11 +29,12 @@ $SUDO "$SETFONT" "$FONT" 2>/dev/null
 for m in /opt/system/volky-tools/os-menu.py /storage/.config/volky-tools/os-menu.py /storage/.config/modules/os-menu.py /userdata/roms/tools/os-menu.py /roms2/tools/os-menu.py /storage/roms/tools/os-menu.py /media/volky/tools/os-menu.py /storage/games-external/tools/os-menu.py; do
   [ -f "$m" ] && MENU=$m && break
 done
-SD3=0; grep -q " /roms3 " /proc/mounts && SD3=1; mount | grep -q ' /media/usb' && SD3=1; SD2=0; [ -d /roms2/tools ] && SD2=1; [ -d /media/volky/tools ] && SD2=1; [ -d /storage/games-external/tools ] && SD2=1; [ -e /dev/disk/by-uuid/46B6-9500 ] && grep -q ' /storage/roms ' /proc/mounts && [ -d /storage/roms/tools ] && SD2=1
+if [ "$OS" = darkos ]; then grep -q " /roms2 " /proc/mounts || { [ -e /dev/disk/by-uuid/46B6-9500 ] && sudo mount -o uid=1000,gid=1000 /dev/disk/by-uuid/46B6-9500 /roms2 2>/dev/null; }; grep -q " /roms3 " /proc/mounts || { [ -e /dev/disk/by-uuid/0B12-2465 ] && sudo mount -o uid=1000,gid=1000 /dev/disk/by-uuid/0B12-2465 /roms3 2>/dev/null; }; fi
+SD3=0; grep -q " /roms3 " /proc/mounts && SD3=1; [ -e /dev/disk/by-uuid/0B12-2465 ] && SD3=1; SD2=0; [ -d /roms2/tools ] && SD2=1; [ -d /media/volky/tools ] && SD2=1; [ -d /storage/games-external/tools ] && SD2=1; [ -e /dev/disk/by-uuid/46B6-9500 ] && grep -q ' /storage/roms ' /proc/mounts && [ -d /storage/roms/tools ] && SD2=1
 { [ "$OS" = batocera ] || [ "$OS" = rocknix ]; } && { mkdir -p /tmp/volky-easy; grep -q " /tmp/volky-easy " /proc/mounts || mount /dev/disk/by-uuid/6B5F-7C97 /tmp/volky-easy 2>/dev/null; }
 LAST=$(ls -t /tmp/volky-easy/yedek-tripleboot/boot-p3-*.tar /userdata/roms/yedek-tripleboot/boot-p3-*.tar /roms/yedek-tripleboot/boot-p3-*.tar /roms2/yedek-tripleboot/boot-p3-*.tar /storage/roms/yedek-tripleboot/boot-p3-*.tar /media/volky/yedek-tripleboot/boot-p3-*.tar /storage/games-external/yedek-tripleboot/boot-p3-*.tar 2>/dev/null | head -1)
 INFO=""; [ -n "$LAST" ] && INFO="Son yedek: $(basename "$LAST" | sed 's/boot-p3-//;s/.tar//') $(du -sh "$(dirname "$LAST")" 2>/dev/null | cut -f1)"
-if [ "$OS" = batocera ]; then xterm -fullscreen -fa monospace -fs 17 -bg blue -fg white -e sh -c "python3 /userdata/roms/tools/os-menu-ansi.py '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); elif [ "$OS" = rocknix ]; then foot -F --override=colors.background=0000aa --override=colors.regular4=0000aa --override=colors.bright4=0000aa --override=colors.foreground=ffffff -f monospace:size=18 sh -c "python3 '$MENU' '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); else python3 ${MENU%os-menu.py}os-menu-ansi.py "$OS" "$SD3" "$INFO" "$SD2" </dev/tty1 >/dev/tty1 2>/tmp/os-err.log; OUT=$(cat /tmp/os-choice.txt); fi; CHOICE=${OUT%% *}; MLANG=${OUT##* }
+if [ "$OS" = batocera ]; then xterm -fullscreen -fa monospace -fs 17 -bg blue -fg white -e sh -c "python3 /userdata/roms/tools/os-menu-ansi.py '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); elif [ "$OS" = rocknix ]; then foot -F --override=colors.background=0000aa --override=colors.regular4=0000aa --override=colors.bright4=0000aa --override=colors.foreground=ffffff -f monospace:size=18 sh -c "python3 '$MENU' '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); elif [ "$OS" = darkos ]; then sudo rm -f /tmp/os-choice.txt /tmp/os-err.log; sudo python3 /opt/system/volky-tools/os-menu-sdl.py "$OS" "$SD3" "$INFO" "$SD2" 2>/tmp/os-err.log; OUT=$(cat /tmp/os-choice.txt); else python3 ${MENU%os-menu.py}os-menu-ansi.py "$OS" "$SD3" "$INFO" "$SD2" </dev/tty1 >/dev/tty1 2>/tmp/os-err.log; OUT=$(cat /tmp/os-choice.txt); fi; CHOICE=${OUT%% *}; MLANG=${OUT##* }
 case "$CHOICE" in
   0) CHOICE=ArkOS ;; 1) CHOICE=AMBRELC ;; 2) CHOICE=ROCKNIX ;;
   3) CHOICE=BATOCERA ;; 4) CHOICE=YEDEK ;; 5) CHOICE=GERI ;; 10) CHOICE=YEDEK1 ;; 11) CHOICE=YEDEK2 ;; 12) CHOICE=YEDEK3 ;; *) CHOICE=CIKIS ;;
@@ -64,6 +67,7 @@ $SUDO sed -i "s/^DEFAULT .*/DEFAULT $CHOICE/" "$BOOT/extlinux/extlinux.conf"
 sync
 [ "$BOOT" = "/tmp/boot" ] && umount /tmp/boot
 
+touch /tmp/os-switching
 # --- OS'e uygun reset ---
 case $OS in
   darkos) $SUDO /sbin/reboot ;;
