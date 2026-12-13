@@ -1,0 +1,12 @@
+back = esc
+start = enter
+dpad_up = up
+dpad_down = down
+dpad_left = left
+dpad_right = right
+left_analog_up = up
+left_analog_down = down
+a = b
+b = a
+x = x
+y = y

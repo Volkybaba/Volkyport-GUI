@@ -1,55 +1,108 @@
 #!/bin/bash
-# Triple-boot yedek: boot bolumu + 3 OS ozellestirmeleri -> SD2 yedek-tripleboot/
-# Herhangi bir OS'tan calisir. SD2 yolu OS'e gore bulunur.
-for d in /roms2 /storage/roms /storage/games-external; do
-  [ -d "$d/tools" ] && SD2="$d" && break
-done
-[ -z "$SD2" ] && { echo "HATA: SD2 bulunamadi"; sleep 5; exit 1; }
-YEDEK="$SD2/yedek-tripleboot"
-mkdir -p "$YEDEK"
+# Yedek: boot bolumu + 4 OS ozellestirmeleri -> secilen kartta yedek-tripleboot/
+# Kullanim: yedek-tripleboot.sh YEDEK1|YEDEK2|YEDEK3
+# Basarisiz bolum icin bos/kucuk tar BIRAKILMAZ (gecici dosyaya yazilir, dogrulanirsa tasinir).
+export TZ=America/Nassau
 TARIH=$(date +%Y%m%d-%H%M)
+SUDO=""; command -v sudo >/dev/null 2>&1 && [ -d /opt/system ] && SUDO=sudo
 
-# boot bolumu (p3, UUID A791-6B9C)
-BOOT=/dev/disk/by-uuid/A791-6B9C
-if [ -e "$BOOT" ]; then
-  mkdir -p /tmp/yedek-boot
-  mount -o ro "$BOOT" /tmp/yedek-boot 2>/dev/null || mount "$BOOT" /tmp/yedek-boot
-  tar -cf "$YEDEK/boot-p3-$TARIH.tar" -C /tmp/yedek-boot . 2>/dev/null
-  umount /tmp/yedek-boot
-  echo "boot yedegi tamam"
-fi
+mount_uuid() { # $1=mountpoint -> UUID
+  dev=$(awk -v m="$1" '$2==m{print $1; exit}' /proc/mounts)
+  [ -n "$dev" ] && blkid -o value -s UUID "$dev" 2>/dev/null
+}
 
-# bolum tablosu
-cat /proc/partitions > "$YEDEK/proc-partitions-$TARIH.txt"
-lsblk -o NAME,SIZE,FSTYPE,LABEL,UUID > "$YEDEK/lsblk-$TARIH.txt" 2>/dev/null
+case "$1" in
+  YEDEK1)
+    # SD1: dArkOS /roms (EASYROMS), Amber /storage/roms yalniz EASYROMS ise,
+    # Batocera /userdata/roms (SHARE), ROCKNIX /storage (STORAGE)
+    if [ -d /userdata/roms ] || [ -f /storage/.config/system/configs/system.cfg ]; then
+      mkdir -p /tmp/volky-easy
+      grep -q " /tmp/volky-easy " /proc/mounts || mount /dev/disk/by-uuid/6B5F-7C97 /tmp/volky-easy 2>/dev/null
+      grep -q " /tmp/volky-easy " /proc/mounts && SD2=/tmp/volky-easy
+    elif [ -d /storage/.config/distribution ]; then
+      [ "$(mount_uuid /storage/roms)" = "6B5F-7C97" ] && SD2=/storage/roms
+    elif [ -d /roms ]; then SD2=/roms
+    fi ;;
+  YEDEK3)
+    for d in /roms3 /media/usb; do mountpoint -q "$d" 2>/dev/null && SD2="$d" && break; done ;;
+  *)
+    for d in /roms2 /storage/games-external /media/volky; do [ -d "$d" ] && SD2="$d" && break; done
+    [ -z "$SD2" ] && [ "$(mount_uuid /storage/roms)" = "46B6-9500" ] && SD2=/storage/roms ;;
+esac
+[ -z "$SD2" ] && { echo "HATA: hedef kart bulunamadi ($1)"; sleep 5; exit 1; }
+YEDEK="$SD2/yedek-tripleboot"
+mkdir -p "$YEDEK" || { echo "HATA: $YEDEK olusturulamadi"; sleep 5; exit 1; }
+echo "Hedef: $YEDEK"
+FAIL=0
 
-# Amber storage (p7 ASTORAGE) ozellestirmeleri
-AST=/dev/disk/by-uuid/db12d7c1-f9eb-44d3-8921-5ad60f0eb15e
-if [ -e "$AST" ]; then
-  mkdir -p /tmp/yedek-ast
-  mount -o ro "$AST" /tmp/yedek-ast 2>/dev/null
-  tar -cf "$YEDEK/amber-config-$TARIH.tar" -C /tmp/yedek-ast .config 2>/dev/null
-  umount /tmp/yedek-ast
-  echo "amber yedegi tamam"
-fi
+# $1=UUID $2=alt-yol(.) $3=onek $4=asgari-bayt
+backup_part() {
+  uuid=$1; sub=$2; pre=$3; min=$4
+  dev=$(readlink -f "/dev/disk/by-uuid/$uuid" 2>/dev/null)
+  [ -b "$dev" ] || { echo "HATA $pre: bolum yok ($uuid)"; FAIL=1; return; }
+  mp=$(awk -v d="$dev" '$1==d{print $2; exit}' /proc/mounts)
+  mounted_by_me=0
+  if [ -z "$mp" ]; then
+    mp="/tmp/yedek-$pre"; mkdir -p "$mp"
+    mount -o ro "$dev" "$mp" 2>/dev/null || $SUDO mount -o ro "$dev" "$mp" 2>/dev/null
+    mounted_by_me=1
+  fi
+  if [ ! -e "$mp/$sub" ]; then
+    echo "HATA $pre: $mp/$sub yok (mount basarisiz olabilir)"; FAIL=1
+    [ $mounted_by_me = 1 ] && { umount "$mp" 2>/dev/null || $SUDO umount "$mp" 2>/dev/null; }
+    return
+  fi
+  tmp="$YEDEK/.tmp-$pre-$TARIH.tar"
+  rm -f "$tmp"
+  tar -cf "$tmp" -C "$mp" "$sub" 2>/dev/null
+  size=$(wc -c < "$tmp" 2>/dev/null || echo 0)
+  if [ "$size" -ge "$min" ] && tar -tf "$tmp" >/dev/null 2>&1; then
+    mv "$tmp" "$YEDEK/$pre-$TARIH.tar"
+    echo "OK $pre: $((size/1048576)) MB"
+  else
+    rm -f "$tmp"; echo "HATA $pre: tar dogrulanamadi (boyut $size)"; FAIL=1
+  fi
+  [ $mounted_by_me = 1 ] && { umount "$mp" 2>/dev/null || $SUDO umount "$mp" 2>/dev/null; }
+}
 
-# ROCKNIX storage (p9 STORAGE) ozellestirmeleri
-RST=/dev/disk/by-uuid/7766cc45-4ad7-414e-b287-889fb5950326
-if [ -e "$RST" ]; then
-  mkdir -p /tmp/yedek-rst
-  mount -o ro "$RST" /tmp/yedek-rst 2>/dev/null
-  tar -cf "$YEDEK/rocknix-config-$TARIH.tar" -C /tmp/yedek-rst .config 2>/dev/null
-  umount /tmp/yedek-rst
-  echo "rocknix yedegi tamam"
-fi
+backup_part A791-6B9C . boot-p3 10485760
+backup_part db12d7c1-f9eb-44d3-8921-5ad60f0eb15e .config amber-config 1048576
+backup_part 7766cc45-4ad7-414e-b287-889fb5950326 .config rocknix-config 1048576
 
-# dArkOS ozellestirmeleri (calisan OS dArkOS ise)
+# Batocera SHARE: var olan klasorler
+SHR=$(readlink -f /dev/disk/by-uuid/0b4b4f44-df3c-4660-8a26-8de2b02c07f3 2>/dev/null)
+if [ -b "$SHR" ]; then
+  mp=$(awk -v d="$SHR" '$1==d{print $2; exit}' /proc/mounts); mounted_by_me=0
+  if [ -z "$mp" ]; then mp=/tmp/yedek-batocera-share; mkdir -p "$mp"; mount -o ro "$SHR" "$mp" 2>/dev/null || $SUDO mount -o ro "$SHR" "$mp" 2>/dev/null; mounted_by_me=1; fi
+  dirs=""; for d in system themes roms/tools; do [ -e "$mp/$d" ] && dirs="$dirs $d"; done
+  if [ -n "$dirs" ]; then
+    tmp="$YEDEK/.tmp-batocera-share-$TARIH.tar"; rm -f "$tmp"
+    tar -cf "$tmp" -C "$mp" $dirs 2>/dev/null
+    size=$(wc -c < "$tmp" 2>/dev/null || echo 0)
+    if [ "$size" -ge 1048576 ] && tar -tf "$tmp" >/dev/null 2>&1; then mv "$tmp" "$YEDEK/batocera-share-$TARIH.tar"; echo "OK batocera-share: $((size/1048576)) MB";
+    else rm -f "$tmp"; echo "HATA batocera-share: boyut $size"; FAIL=1; fi
+  else echo "HATA batocera-share: klasor yok"; FAIL=1; fi
+  [ $mounted_by_me = 1 ] && { umount "$mp" 2>/dev/null || $SUDO umount "$mp" 2>/dev/null; }
+else echo "HATA batocera-share: bolum yok"; FAIL=1; fi
+
+# dArkOS ozellestirmeleri (yalniz dArkOS calisirken)
 if [ -d /opt/system ]; then
-  tar -cf "$YEDEK/darkos-opt-system-$TARIH.tar" /opt/system /etc/systemd/system /home/ark/*.sh 2>/dev/null
-  echo "darkos yedegi tamam"
+  tmp="$YEDEK/.tmp-darkos-opt-system-$TARIH.tar"; rm -f "$tmp"
+  tar -cf "$tmp" /opt/system /etc/systemd/system /home/ark/*.sh 2>/dev/null
+  size=$(wc -c < "$tmp" 2>/dev/null || echo 0)
+  if [ "$size" -ge 10240 ] && tar -tf "$tmp" >/dev/null 2>&1; then mv "$tmp" "$YEDEK/darkos-opt-system-$TARIH.tar"; echo "OK darkos-opt-system: $((size/1024)) KB";
+  else rm -f "$tmp"; echo "HATA darkos-opt-system: boyut $size"; FAIL=1; fi
 fi
 
+cat /proc/partitions > "$YEDEK/proc-partitions-$TARIH.txt"
+lsblk -o NAME,SIZE,FSTYPE,LABEL,UUID > "$YEDEK/lsblk-$TARIH.txt" 2>/dev/null || blkid > "$YEDEK/lsblk-$TARIH.txt" 2>/dev/null
+
+# saklama: her onekte son 2 (basarisizlar artik dosya birakmadigi icin iyi kopya silinmez)
+for pre in boot-p3 amber-config rocknix-config darkos-opt-system batocera-share proc-partitions lsblk; do
+  ls -t "$YEDEK/$pre"-* 2>/dev/null | tail -n +3 | while read -r f; do rm -f "$f"; done
+done
 sync
 ls -lh "$YEDEK"
-echo "YEDEK TAMAM: $YEDEK"
+if [ $FAIL = 0 ]; then echo "YEDEK TAMAM: $YEDEK"; else echo "YEDEK EKSIK: $YEDEK"; fi
 sleep 5
+exit $FAIL
