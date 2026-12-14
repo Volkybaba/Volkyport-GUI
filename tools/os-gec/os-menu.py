@@ -2,10 +2,10 @@ import curses, sys, os
 tty=os.open("/dev/tty1",os.O_RDWR) if os.isatty(0)==False else 0
 if tty: os.dup2(tty,0); os.dup2(tty,2)
 LANGS = {
- 'tr': ("VOLKYQ4OS", "Lutfen yapmak istediginiz islemi secin!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Yedek al","Yedekten Geri Yukleme","Cikis"], "Tamam", "Iptal"),
- 'en': ("VOLKYQ4OS", "Please select what you want to do!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Backup","Restore from Backup","Exit"], "OK", "Cancel"),
- 'es': ("VOLKYQ4OS", "Elige lo que quieres hacer!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Copia de seguridad","Restaurar desde Copia","Salir"], "Aceptar", "Cancelar"),
- 'pt': ("VOLKYQ4OS", "Escolha o que quer fazer!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Backup","Restaurar do Backup","Sair"], "OK", "Cancelar"),
+ 'tr': ("VOLKYQ4OS", "Lutfen yapmak istediginiz islemi secin!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Yedek al","Yedekten Geri Yukleme","SD1 Imgesi (32GB)","Cikis"], "Tamam", "Iptal"),
+ 'en': ("VOLKYQ4OS", "Please select what you want to do!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Backup","Restore from Backup","SD1 Image (32GB)","Exit"], "OK", "Cancel"),
+ 'es': ("VOLKYQ4OS", "Elige lo que quieres hacer!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Copia de seguridad","Restaurar desde Copia","Imagen SD1 (32GB)","Salir"], "Aceptar", "Cancelar"),
+ 'pt': ("VOLKYQ4OS", "Escolha o que quer fazer!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Backup","Restaurar do Backup","Imagem SD1 (32GB)","Sair"], "OK", "Cancelar"),
 }
 def main(scr):
     curses.curs_set(0); scr.keypad(True)
@@ -47,7 +47,7 @@ def main(scr):
         scr.addstr(3,(w-len(curtxt))//2,curtxt,curses.color_pair(2)|curses.A_BOLD)
         if sub: items=[f"SD{i+1} {dates.get(chr(83)+chr(68)+str(i+1),'') or '-'}" for i in range(3)]
         for i,it in enumerate(items):
-            tag=str(i+1) if (sub or i<4) else ("B" if i==4 else "R" if i==5 else "X")
+            tag=str(i+1) if (sub or i<4) else ("B" if i==4 else "R" if i==5 else "I" if i==6 else "X")
             label=" %s  %s "%(tag,it)
             row=5+i+(1 if (i>=4 and not sub) else 0)
             scr.addstr(row,w//2-(16 if sub else 13),label,curses.color_pair(4)|curses.A_BOLD if i==sel else (curses.color_pair(5) if (i==cur and not sub) or (sub and ((i==1 and not sd2) or (i==2 and not sd3))) else curses.color_pair(1)|curses.A_BOLD))

@@ -1,9 +1,9 @@
 import sys, os, termios, tty, select
 LANGS = {
- 'tr': ("VOLKYQ4OS", "Lutfen yapmak istediginiz islemi secin!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Yedek al","Yedekten Geri Yukleme","Cikis"], "Tamam", "Iptal"),
- 'en': ("VOLKYQ4OS", "Please select what you want to do!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Backup","Restore from Backup","Exit"], "OK", "Cancel"),
- 'es': ("VOLKYQ4OS", "Elige lo que quieres hacer!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Copia de seguridad","Restaurar desde Copia","Salir"], "Aceptar", "Cancelar"),
- 'pt': ("VOLKYQ4OS", "Escolha o que quer fazer!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Backup","Restaurar do Backup","Sair"], "OK", "Cancelar"),
+ 'tr': ("VOLKYQ4OS", "Lutfen yapmak istediginiz islemi secin!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Yedek al","Yedekten Geri Yukleme","SD1 Imgesi (32GB)","Cikis"], "Tamam", "Iptal"),
+ 'en': ("VOLKYQ4OS", "Please select what you want to do!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Backup","Restore from Backup","SD1 Image (32GB)","Exit"], "OK", "Cancel"),
+ 'es': ("VOLKYQ4OS", "Elige lo que quieres hacer!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Copia de seguridad","Restaurar desde Copia","Imagen SD1 (32GB)","Salir"], "Aceptar", "Cancelar"),
+ 'pt': ("VOLKYQ4OS", "Escolha o que quer fazer!", ["dArkOS","AmberELEC","ROCKNIX","Batocera","Backup","Restaurar do Backup","Imagem SD1 (32GB)","Sair"], "OK", "Cancelar"),
 }
 lang='tr'; cur={'darkos':0,'amber':1,'rocknix':2,'batocera':3}.get(sys.argv[1] if len(sys.argv)>1 else '',-1)
 sel=0 if cur!=0 else 1; ok=False; sub=0; confirm=False; sd3=len(sys.argv)>2 and sys.argv[2]=='1'; sd2=len(sys.argv)>4 and sys.argv[4]=='1'; info=sys.argv[3] if len(sys.argv)>3 else ''
@@ -48,7 +48,7 @@ def draw():
     c(2,title); out.append(f"\x1b[3;2H\x1b[44m"+" "*(W-2)+f"\x1b[3;{(W-len(prompt))//2+1}H\x1b[1;37m{prompt}\x1b[0m\x1b[44m")
     if cur>=0: c(4,{'tr':'Mevcut sistem','en':'Current system','es':'Sistema actual','pt':'Sistema atual'}[lang]+': '+LANGS[lang][2][cur],"33")
     for i,it in enumerate(items):
-        tag=str(i+1) if (sub or i<4) else ("B" if i==4 else "R" if i==5 else "X")
+        tag=str(i+1) if (sub or i<4) else ("B" if i==4 else "R" if i==5 else "I" if i==6 else "X")
         label=f" {tag}  {it} "
         row=6+i+(1 if (i>=4 and not sub) else 0)
         dis=(i==cur and not sub) or (sub and ((i==1 and not sd2) or (i==2 and not sd3)))
@@ -70,7 +70,7 @@ try:
             if not r:
                 if confirm: confirm=False; ok=False; continue
                 if sub: sub=0; sel=4; continue
-                result=6; break
+                result=7; break
             k2=os.read(fd,2).decode(errors='ignore')
             items=[f"SD{i+1} {dates.get(chr(83)+chr(68)+str(i+1),'') or '-'}" for i in range(3)] if sub else LANGS[lang][2]
             if k2=='[B':
@@ -82,7 +82,7 @@ try:
             elif k2 in ('[C','[D'): ok=not ok
         elif k in ('\r','\n'):
             r,_,_=select.select([fd],[],[],0.3)
-            if r and os.read(fd,1)==b'\x1b': result=6; break
+            if r and os.read(fd,1)==b'\x1b': result=7; break
             if confirm:
                 if ok: result=20+sel; break
                 confirm=False; ok=False; continue
