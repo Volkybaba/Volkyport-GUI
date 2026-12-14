@@ -40,7 +40,11 @@ elif [ -d "/opt/system/Tools/Volkyport/" ]; then
 elif [ -d "/opt/tools/Volkyport/" ]; then
   export controlfolder="/opt/tools/Volkyport"
 else
-  export controlfolder="/$directory/ports/Volkyport"
+  if [ -d "/$directory/tools/Volkyport/" ]; then
+    export controlfolder="/$directory/tools/Volkyport"
+  else
+    export controlfolder="/$directory/ports/Volkyport"
+  fi
 fi
 
 sudo echo "Testing for sudo..." > /dev/null 2>&1
