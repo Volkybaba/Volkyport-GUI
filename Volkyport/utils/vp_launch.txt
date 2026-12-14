@@ -153,7 +153,7 @@ fi
 
 ## The GUI writes .pugwash-reboot under HM_TOOLS_DIR/Volkyport, which is not
 ## always controlfolder (ROCKNIX: tools/Volkyport vs ports/Volkyport).
-PM_REBOOT_FILES="${controlfolder}/.pugwash-reboot ${controlfolder}/../tools/Volkyport/.pugwash-reboot"
+PM_REBOOT_FILES="${controlfolder}/.pugwash-reboot ${controlfolder}/../tools/Volkyport/.pugwash-reboot $HOME/.local/share/Volkyport/.pugwash-reboot /userdata/system/.local/share/Volkyport/.pugwash-reboot"
 $ESUDO rm -f $PM_REBOOT_FILES
 while true; do
   pm_hook_run_pugwash
