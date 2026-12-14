@@ -53,7 +53,7 @@ if [ "${CHOICE#YEDEK}" != "$CHOICE" ]; then
   case "$CHOICE" in YEDEK1) TGT="/tmp/volky-easy /userdata/roms /roms";; YEDEK3) TGT="/roms3 /media/usb";; *) TGT="/roms2 /storage/games-external /media/volky /storage/roms";; esac
   FREE=""; for d in $TGT; do [ -d "$d" ] && { FREE=$(df -m "$d" 2>/dev/null | awk 'NR>1{print $4; exit}'); break; }; done
   if [ -n "$FREE" ] && [ "$FREE" -lt 2048 ]; then echo "Yetersiz alan: ${FREE}MB" >/dev/tty1; sleep 3; exit 1; fi
-  for y in /opt/system/volky-tools/yedek-tripleboot.sh /storage/.config/volky-tools/yedek-tripleboot.sh /storage/.config/modules/yedek-tripleboot.sh /userdata/roms/tools/yedek-tripleboot.sh /roms2/tools/yedek-tripleboot.sh /storage/roms/tools/yedek-tripleboot.sh /media/volky/tools/yedek-tripleboot.sh /storage/games-external/tools/yedek-tripleboot.sh; do
+  for y in /opt/system/volky-tools/yedek-tripleboot.sh /storage/.config/volky-tools/yedek-tripleboot.sh /storage/.config/modules/yedek-tripleboot.sh /userdata/roms/tools/Volkyport/yedek-tripleboot.sh /userdata/roms/tools/yedek-tripleboot.sh /roms2/tools/yedek-tripleboot.sh /storage/roms/tools/yedek-tripleboot.sh /media/volky/tools/yedek-tripleboot.sh /storage/games-external/tools/yedek-tripleboot.sh; do
     KART=${CHOICE#YEDEK}; case "$MLANG" in en) MSG="Backing up to SD$KART card...";; es) MSG="Copia a la tarjeta SD$KART...";; pt) MSG="Backup para o cartao SD$KART...";; *) MSG="SD$KART karta yedek aliniyor...";; esac
     [ -f "$y" ] && {
       cat > /tmp/volky-yedek-ekran.sh <<'EOS'
