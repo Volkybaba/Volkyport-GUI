@@ -41,7 +41,7 @@ def draw():
         dis=(i==cur and not sub) or (sub and ((i==1 and not sd2) or (i==2 and not sd3)))
         col=(255,255,0) if i==sel else ((0,255,255) if dis else (255,255,255))
         y=120+i*30+(14 if i>=4 and not sub else 0)+(34 if sub else 0)
-        text(f"{tag}  {it}",y,col,F,136 if sub else 160)
+        text(f"{tag}  {it}",y,col,F,60 if sub else 160)
     text(f"< {oktxt} >" if ok else oktxt,362,(255,255,0) if ok else (255,255,255),F,90)
     text(canceltxt if ok else f"< {canceltxt} >",362,(255,255,255) if ok else (255,255,0),F,400)
     names={'tr':"B-Ingilizce  X-Ispanyolca  Y-Portekizce",'en':"A-Turkish  X-Spanish  Y-Portuguese",'es':"A-Turco  B-Ingles  Y-Portugues",'pt':"A-Turco  B-Ingles  X-Espanhol"}[lang]

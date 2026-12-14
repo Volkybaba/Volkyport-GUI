@@ -38,7 +38,11 @@ I1=""; for d in /tmp/volky-easy /userdata/roms /roms; do [ -z "$I1" ] && I1=$(so
 I2=""; for d in /roms2 /storage/games-external /media/volky; do [ -z "$I2" ] && I2=$(son_yedek "$d"); done
 [ -z "$I2" ] && [ -e /dev/disk/by-uuid/46B6-9500 ] && grep -q ' /storage/roms ' /proc/mounts && I2=$(son_yedek /storage/roms)
 I3=""; for d in /roms3 /media/usb /var/media/*; do [ -z "$I3" ] && I3=$(son_yedek "$d"); done
-INFO="SD1:$I1|SD2:$I2|SD3:$I3"; echo "$INFO" >/tmp/os-info.log
+kapasite() { for d in $1; do if grep -q " $d " /proc/mounts; then df -BG "$d" 2>/dev/null | awk 'NR==2{gsub(/G/,"",$2); gsub(/G/,"",$4); print $4"GB/"$2"GB"; exit}'; return; fi; done; }
+K1=$(kapasite "/tmp/volky-easy /userdata/roms /roms")
+K2=$(kapasite "/roms2 /storage/games-external /media/volky /storage/roms")
+K3=$(kapasite "/roms3 /media/usb")
+INFO="SD1:$K1 $I1|SD2:$K2 $I2|SD3:$K3 $I3"; echo "$INFO" >/tmp/os-info.log
 if [ "$OS" = batocera ]; then xterm -fullscreen -fa monospace -fs 17 -bg blue -fg white -e sh -c "python3 /userdata/roms/tools/os-menu-ansi.py '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); elif [ "$OS" = rocknix ]; then foot -F --override=colors-dark.background=0000aa --override=colors-dark.regular4=0000aa --override=colors-dark.bright4=0000aa --override=colors-dark.foreground=ffffff -f monospace:size=18 sh -c "python3 '$MENU' '$OS' '$SD3' '$INFO' '$SD2' 2>/tmp/os-err.log; sleep 2"; OUT=$(cat /tmp/os-choice.txt); elif [ "$OS" = darkos ]; then sudo rm -f /tmp/os-choice.txt /tmp/os-err.log; sudo python3 /opt/system/volky-tools/os-menu-sdl.py "$OS" "$SD3" "$INFO" "$SD2" 2>/tmp/os-err.log; OUT=$(cat /tmp/os-choice.txt); else python3 ${MENU%os-menu.py}os-menu-ansi.py "$OS" "$SD3" "$INFO" "$SD2" </dev/tty1 >/dev/tty1 2>/tmp/os-err.log; OUT=$(cat /tmp/os-choice.txt); fi; CHOICE=${OUT%% *}; MLANG=${OUT##* }
 case "$CHOICE" in
   0) CHOICE=ArkOS ;; 1) CHOICE=AMBRELC ;; 2) CHOICE=ROCKNIX ;;
