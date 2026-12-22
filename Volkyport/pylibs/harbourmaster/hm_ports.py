@@ -143,6 +143,9 @@ class PortsMixin:
         yield from self.ports_dir.iterdir()
 
     def _ports_dir_exists(self, file_name):
+        if isinstance(file_name, dict):
+            return False
+
         if (self.scripts_dir / file_name).exists():
             return True
 

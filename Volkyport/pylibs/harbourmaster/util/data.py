@@ -64,6 +64,9 @@ def add_list_unique(base_list, value):
 
 
 def add_dict_list_unique(base_dict, key, value):
+    if isinstance(key, (dict, list)):
+        return
+
     if key not in base_dict:
         base_dict[key] = value
         return
@@ -79,6 +82,9 @@ def add_dict_list_unique(base_dict, key, value):
 
 
 def get_dict_list(base_dict, key):
+    if isinstance(key, (dict, list)) or not isinstance(base_dict, dict):
+        return []
+
     if key not in base_dict:
         return []
 
