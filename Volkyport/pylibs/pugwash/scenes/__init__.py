@@ -54,6 +54,9 @@ from .port_info import (
 from .port_links import (
     PortLinksScene,
     )
+from .volkyq4os import (
+    VolkyQ4OSScene,
+    )
 from .port_instructions import (
     PortInstructionsScene,
     )
@@ -93,4 +96,5 @@ __all__ = (
     'ThemeSchemeScene',
     'ThemeServerScene',
     'ThemesScene',
+    'VolkyQ4OSScene',
     )

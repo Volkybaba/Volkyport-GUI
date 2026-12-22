@@ -114,6 +114,36 @@ def test_main_menu_options(scene_gui, main_menu, monkeypatch):
     assert isinstance(top(scene_gui), scene_gui.scenes_mod.OptionScene)
 
 
+def test_main_menu_volkyq4os(scene_gui, main_menu, monkeypatch):
+    assert "VOLKYQ4OS" in main_menu.tags['option_list'].list
+    choose(scene_gui, monkeypatch, 'volkyq4os')
+
+    scene = top(scene_gui)
+    assert isinstance(scene, scene_gui.scenes_mod.VolkyQ4OSScene)
+    assert scene_gui.scene_list()[-1] == "volkyq4os"
+    assert "4 systems, 1 card" in scene.tags['links_list'].list
+    assert scene_gui.get_data("port_links.url") == "https://github.com/Volkybaba/VOLKYQ4OS/releases"
+    assert scene_gui.images.load("qr:" + scene_gui.get_data("port_links.url")) is not None
+
+    press(scene_gui, monkeypatch, 'DOWN')
+    assert scene_gui.get_data("port_links.name") == "Ko-fi"
+    assert scene_gui.get_data("port_links.url") == "https://ko-fi.com/volkytolky"
+
+    press(scene_gui, monkeypatch, 'B')
+    assert top(scene_gui) is main_menu
+
+
+def test_volkyq4os_links():
+    from pugwash.scenes.volkyq4os import VOLKYQ4OS_LINKS
+    assert VOLKYQ4OS_LINKS == (
+        ("VOLKYQ4OS (GitHub)", "https://github.com/Volkybaba/VOLKYQ4OS/releases"),
+        ("Ko-fi", "https://ko-fi.com/volkytolky"),
+        ("Buy Me a Coffee", "https://buymeacoffee.com/volkybaba"),
+        ("Patreon", "https://patreon.com/volkytolky"),
+        ("YouTube", "https://youtube.com/@Volkybaba"),
+        )
+
+
 def test_main_menu_exit(scene_gui, main_menu, monkeypatch):
     choose(scene_gui, monkeypatch, 'exit')
     assert scene_gui.cancelled == [True]

@@ -7,6 +7,7 @@ from .base import BaseScene
 from .featured import FeaturedPortsNavigationScene
 from .options import OptionScene
 from .ports import PortsListScene
+from .volkyq4os import VolkyQ4OSScene
 
 
 class MainMenuScene(BaseScene):
@@ -42,6 +43,10 @@ class MainMenuScene(BaseScene):
             _("Manage Ports"),
             description=_("Update / Uninstall Ports"))
 
+        self.tags['option_list'].add_option(
+            'volkyq4os',
+            "VOLKYQ4OS",
+            description=_("Four systems on one card for RG353P/V/M: dArkOS + AmberELEC + ROCKNIX + Batocera"))
         self.tags['option_list'].add_option(None, "")
         self.tags['option_list'].add_option(
             'options',
@@ -108,6 +113,10 @@ class MainMenuScene(BaseScene):
 
             elif selected_option == 'featured-ports':
                 self.gui.push_scene('featured-ports', FeaturedPortsNavigationScene(self.gui))
+                return True
+
+            elif selected_option == 'volkyq4os':
+                self.gui.push_scene('volkyq4os', VolkyQ4OSScene(self.gui))
                 return True
 
             elif selected_option == 'options':

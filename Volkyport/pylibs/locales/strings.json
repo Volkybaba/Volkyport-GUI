@@ -433,6 +433,15 @@
     "pylibs/pugwash/scenes/featured.py:19",
     "pylibs/pugwash/scenes/main_menu.py:30"
   ],
+  "Four systems on one card for RG353P/V/M: dArkOS + AmberELEC + ROCKNIX + Batocera": [
+    "pylibs/pugwash/scenes/main_menu.py:49"
+  ],
+  "Four systems on one card for RG353P/V/M: dArkOS + AmberELEC + ROCKNIX + Batocera. Download the image from GitHub, or support Volkyport with the links below.": [
+    "pylibs/pugwash/scenes/volkyq4os.py:34"
+  ],
+  "4 systems, 1 card": [
+    "pylibs/pugwash/scenes/volkyq4os.py:45"
+  ],
   "Select": [
     "pylibs/pugwash/scenes/featured.py:30",
     "pylibs/pugwash/scenes/keyboard.py:33",
