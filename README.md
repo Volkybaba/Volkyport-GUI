@@ -48,6 +48,36 @@ Volkyport is a convenient script designed to facilitate the downloading and inst
 - **Lançador ao desinstalar:** A desinstalação agora também remove o .sh lançador da raiz de ports, para o port sumir do ES.
 - **Correção do ports.json:** 25 zips tinham valores md5/tamanho desatualizados e davam erro de validação ao reinstalar; corrigido.
 
+## 中文
+
+- **安装程序：** Volkyport 现在也会出现在 Options > Tools 下（不仅是 Ports）；安装程序会在 dArkOS/ArkOS 的 `/opt/system/Tools/` 中放置 `Volkyport.sh` 启动器。
+- **音乐：** 打开 Options 时音乐不再停止；会继续播放。
+- **卸载：** 只删除该移植版安装的文件（files.txt）；你之后添加的文件（gamedata/、game/、直接放入移植版文件夹的文件）会被保留。
+- **卸载安全：** 对于没有 files.txt 的旧移植版，不再删除整个文件夹；只有文件夹为空时才会删除。
+- **卸载后：** 该移植版不再显示为已安装，移植版列表也不再冻结；port.json 会被删除，因此重新安装不会被阻止。
+- **卸载启动器：** 卸载现在还会删除 ports 根目录中的启动器 .sh，这样该移植版会从 ES 中消失。
+- **ports.json 修复：** 25 个移植版 zip 的 md5/大小值已过期，导致重新安装时出现验证错误；已更正。
+
+## 日本語
+
+- **インストーラー：** Volkyport は Options > Tools の下にも表示されるようになりました（Ports だけではありません）。インストーラーは dArkOS/ArkOS の `/opt/system/Tools/` に `Volkyport.sh` ランチャーを配置します。
+- **音楽：** Options を開いても音楽は止まらなくなり、再生が続きます。
+- **アンインストール：** ポートがインストールしたファイル（files.txt）だけが削除されます。後から追加したファイル（gamedata/、game/、ポートフォルダーに直接入れたファイル）は保持されます。
+- **アンインストールの安全性：** files.txt のない古いポートでは、フォルダー全体はもう削除されません。フォルダーが空の場合にのみ削除されます。
+- **アンインストール後：** ポートはインストール済みと表示されなくなり、ポート一覧もフリーズしなくなります。port.json が削除されるため、再インストールは妨げられません。
+- **アンインストール時のランチャー：** アンインストールでは ports ルートのランチャー .sh も削除されるようになり、ポートが ES から消えます。
+- **ports.json の修正：** 25 個のポート zip の md5/サイズ値が古く、再インストール時に検証エラーが発生していました。修正済みです。
+
+## 한국어
+
+- **설치 프로그램:** Volkyport가 이제 Options > Tools 아래에도 표시됩니다(Ports에만 표시되지 않음). 설치 프로그램은 dArkOS/ArkOS의 `/opt/system/Tools/`에 `Volkyport.sh` 런처를 넣습니다.
+- **음악:** Options를 열어도 음악이 더 이상 멈추지 않고 계속 재생됩니다.
+- **제거:** 포트가 설치한 파일(files.txt)만 삭제됩니다. 나중에 추가한 파일(gamedata/, game/, 포트 폴더에 직접 넣은 파일)은 유지됩니다.
+- **제거 안전성:** files.txt가 없는 오래된 포트의 경우 전체 폴더가 더 이상 삭제되지 않으며, 폴더가 비어 있을 때만 삭제됩니다.
+- **제거 후:** 포트가 더 이상 설치된 것으로 표시되지 않고 포트 목록도 더 이상 멈추지 않습니다. port.json이 삭제되어 재설치가 막히지 않습니다.
+- **제거 런처:** 제거 시 이제 ports 루트의 런처 .sh도 삭제되어 포트가 ES에서 사라집니다.
+- **ports.json 수정:** 포트 zip 25개의 md5/크기 값이 오래되어 재설치 시 검증 오류가 발생했습니다. 수정되었습니다.
+
 # Features (it has them)
 
 - Completely custom GUI using Python SDL2 bindings
