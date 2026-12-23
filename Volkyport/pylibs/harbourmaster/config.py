@@ -230,6 +230,109 @@ def detect_paths(root="/", cwd=None, environ=None, home=None, df_output=None):
     return HMPaths(tools_dir, ports_dir, scripts_dir, testing)
 
 
+################################################################################
+## Install target cards (Volkyport, 2026-12-23)
+##
+## On the quad-boot RG353 the Ports list always comes from SD1, but the old
+## path detection pointed installs at SD2 when it was inserted, so a freshly
+## installed port never showed up. The GUI now asks which active card to
+## install to (SD1 first). Single-card devices get one card back and behave
+## exactly as before: no picker, same paths.
+
+InstallCard = collections.namedtuple('InstallCard', ['label', 'ports_dir', 'scripts_dir'])
+
+
+def _mounted_paths(root, mounts_text=None):
+    """Mount points from /proc/mounts (under root), as a set of strings."""
+    if mounts_text is None:
+        try:
+            mounts_text = (Path(root) / 'proc/mounts').read_text()
+        except OSError:
+            return set()
+
+    mounted = set()
+    for line in mounts_text.splitlines():
+        parts = line.split()
+        if len(parts) >= 2:
+            mounted.add(parts[1].replace('\\040', ' '))
+    return mounted
+
+
+def detect_install_cards(root="/", mounts_text=None, writable=None):
+    """
+    Active install target cards, SD1 first: [InstallCard(label, ports_dir, scripts_dir)].
+
+    A card counts as active when its ports folder's parent is mounted and
+    writable. Only the quad-boot layouts offer more than one card; every
+    other layout returns the single default card.
+    """
+    root = Path(root)
+
+    def _p(path):
+        return root / str(path).lstrip('/')
+
+    if writable is None:
+        def writable(path):
+            return os.access(_p(path), os.W_OK)
+
+    mounted = _mounted_paths(root, mounts_text)
+
+    def active(parent):
+        ## Mounted (or the root filesystem itself) and writable.
+        return (parent in mounted or parent == '/') and writable(parent)
+
+    candidates = []
+
+    if _p("/opt/system/Tools").is_dir():
+        ## dArkOS: SD1 /roms, SD2 /roms2, SD3 (USB) /roms3.
+        candidates = [
+            InstallCard("SD1", Path("/roms/ports"), Path("/roms/ports")),
+            InstallCard("SD2", Path("/roms2/ports"), Path("/roms2/ports")),
+            InstallCard("SD3", Path("/roms3/ports"), Path("/roms3/ports")),
+            ]
+
+    elif _p("/userdata/roms/ports").is_dir():
+        ## Batocera: SD1 is EASYROMS, other mounted cards follow as SD2, SD3.
+        candidates = [InstallCard("SD1", Path("/media/EASYROMS/ports"), Path("/media/EASYROMS/ports"))]
+        media = _p("/media")
+        if media.is_dir():
+            others = sorted(
+                entry.name for entry in media.iterdir()
+                if entry.name != "EASYROMS" and (entry / "ports").is_dir())
+            for label, name in zip(("SD2", "SD3"), others):
+                candidates.append(InstallCard(label, Path(f"/media/{name}/ports"), Path(f"/media/{name}/ports")))
+
+    elif _p("/storage/roms/ports").is_dir():
+        ## AmberELEC/ROCKNIX: /storage/roms/ports is bound to SD1; a games
+        ## card shows at games-external, USB under /run/media or /media.
+        scripts = Path("/storage/roms/ports_scripts") if _p("/storage/roms/ports_scripts").is_dir() else Path("/storage/roms/ports")
+        candidates = [InstallCard("SD1", Path("/storage/roms/ports"), scripts)]
+        if _p("/storage/games-external").is_dir():
+            candidates.append(InstallCard("SD2", Path("/storage/games-external/ports"), Path("/storage/games-external/ports")))
+
+    if not candidates:
+        return []
+
+    cards = []
+    seen = set()
+    for card in candidates:
+        parent = str(card.ports_dir.parent)
+        if card.label != "SD1" and not active(parent):
+            continue
+        ## Same folder through two paths (bind mounts) is one card.
+        try:
+            key = os.stat(_p(card.ports_dir))
+            key = (key.st_dev, key.st_ino)
+        except OSError:
+            key = str(card.ports_dir)
+        if key in seen:
+            continue
+        seen.add(key)
+        cards.append(card)
+
+    return cards
+
+
 if 'XDG_DATA_HOME' not in os.environ:
     os.environ['XDG_DATA_HOME'] = str(Path().home() / '.local' / 'share')
 
@@ -361,4 +464,6 @@ __all__ = (
     'HM_TOOLS_DIR',
     'HM_UPDATE_FREQUENCY',
     'HM_ACCEPTABLE_NON_BASH_TOP_LEVEL_FILES',
+    'InstallCard',
+    'detect_install_cards',
     )

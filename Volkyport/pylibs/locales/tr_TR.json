@@ -319,5 +319,7 @@
   "Up to date already": "Zaten güncel",
   "You are switching from the {old_release_channel} to the {new_release_channel} version.\n\nDo you want to downgrade?": "{old_release_channel} sürümünden {new_release_channel} sürümüne geçiyorsun.\n\nSürümü düşürmek istiyor musun?",
   "There is a new version of Volkyport ({volkyport_version})\n\nDo you want to upgrade?": "Yeni bir Volkyport sürümü var ({volkyport_version})\n\nYükseltmek istiyor musun?",
-  "Do you want to reinstall Volkyport?\n\nThis will reinstall from the {release_channel} channel to {volkyport_version}.": "Volkyport'u yeniden kurmak istiyor musun?\n\nBu, {release_channel} kanalından {volkyport_version} sürümüne yeniden kuracak."
+  "Do you want to reinstall Volkyport?\n\nThis will reinstall from the {release_channel} channel to {volkyport_version}.": "Volkyport'u yeniden kurmak istiyor musun?\n\nBu, {release_channel} kanalından {volkyport_version} sürümüne yeniden kuracak.",
+  "Install to which card?": "Hangi karta kurulsun?",
+  "{card} ({free:.1f} GB free)": "{card} ({free:.1f} GB boş)"
 }

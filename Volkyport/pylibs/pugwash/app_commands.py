@@ -93,19 +93,74 @@ class CommandsMixin:
                 self.hm.platform.gamelist_add(port_update)
 
     ## HarbourMaster Commands.
+    def pick_install_card(self):
+        """
+        Which active card to install to (SD1/SD2/SD3), SD1 highlighted.
+
+        Returns an InstallCard, None for the default card (only one active,
+        no picker shown), or SELECTION_CANCELLED if the user backed out.
+        """
+        from harbourmaster.config import detect_install_cards
+
+        try:
+            cards = detect_install_cards()
+        except Exception as err:
+            logger.debug(f"install card detection failed: {err}")
+            return None
+
+        if len(cards) < 2:
+            return None
+
+        register = {}
+        for card in cards:
+            title = card.label
+            try:
+                free_gb = shutil.disk_usage(card.ports_dir.parent).free / (1024 ** 3)
+                title = _("{card} ({free:.1f} GB free)").format(card=card.label, free=free_gb)
+            except OSError:
+                pass
+            register[card.label] = {
+                "title": title,
+                "description": str(card.ports_dir),
+                }
+
+        selected = self.show_selection_list(
+            {'title': _("Install to which card?"), 'want_cancel': True,
+             'want_description': True, 'ok_text': _("Install")},
+            register)
+
+        if selected is self.SELECTION_CANCELLED:
+            return selected
+
+        for card in cards:
+            if card.label == selected:
+                return card
+
+        return None
+
     def do_install(self, port_name, port_url=None, allow_cancel=True, md5_source=None):
         if port_url is None:
             port_url = port_name
+
+        ## Card picker only for plain port installs: themes, the Volkyport
+        ## self-update and direct urls/files keep their old behaviour.
+        target_card = None
+        if (port_url == port_name
+                and not port_name.startswith(('http', './', '../', '/'))
+                and not port_name.casefold().endswith(('.theme.zip', 'volkyport.zip'))):
+            target_card = self.pick_install_card()
+            if target_card is self.SELECTION_CANCELLED:
+                return
 
         with self.enable_messages():
             self.message(_("Installing {port_name}").format(port_name=port_name))
 
             with self.enable_cancellable(allow_cancel):
-                self.run_task(self._install_task, port_url, md5_source)
+                self.run_task(self._install_task, port_url, md5_source, target_card)
 
-    def _install_task(self, port_url, md5_source=None):
+    def _install_task(self, port_url, md5_source=None, target_card=None):
         ## md5_source: the self-update's md5 from version.json, the download is checked against it.
-        self.hm.install_port(port_url, md5_source=md5_source)
+        self.hm.install_port(port_url, md5_source=md5_source, target_card=target_card)
         self.hm.load_ports()
 
     def do_uninstall(self, port_name):

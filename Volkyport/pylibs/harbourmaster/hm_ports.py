@@ -575,6 +575,47 @@ class PortsMixin:
                 else:
                     logger.warning(f"Unable to dump {str(ports_files[port_name])}: {port_info}")
 
+        self._load_other_card_ports()
+
+    def _load_other_card_ports(self):
+        """
+        Ports installed on another active card (SD2/SD3 picker) still show
+        as installed and can be uninstalled from their own card. Read-only
+        scan of their port.json files; names already found on the default
+        card win. Single-card devices: no other cards, nothing changes.
+        """
+        from .config import detect_install_cards
+
+        try:
+            cards = detect_install_cards()
+        except Exception as err:
+            logger.debug(f"install card scan failed: {err}")
+            return
+
+        for card in cards:
+            if card.ports_dir == self.ports_dir or not card.ports_dir.is_dir():
+                continue
+
+            for port_file in sorted(card.ports_dir.glob('*/port.json')):
+                try:
+                    port_info = self._load_port_info(port_file)
+                except Exception as err:
+                    logger.debug(f"other card port {port_file}: {err}")
+                    continue
+
+                if not port_info:
+                    continue
+
+                port_name = port_info['name'].casefold()
+                if port_name in self.installed_ports or port_name in self.broken_ports:
+                    continue
+
+                port_info['_card_label'] = card.label
+                port_info['_card_ports_dir'] = str(card.ports_dir)
+                port_info['_card_scripts_dir'] = str(card.scripts_dir)
+                port_info.pop('changed', None)
+                self.installed_ports[port_name] = port_info
+
     def port_info_attrs(self, port_info):
         runtime_fix = {
             'godot': 'godot',

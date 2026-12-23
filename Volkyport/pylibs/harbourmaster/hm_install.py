@@ -68,6 +68,32 @@ class InstallMixin:
     HarbourMaster methods: Installing and uninstalling ports, themes and Volkyport itself.
     """
 
+    def _card_dirs(self, card):
+        """
+        Context manager: point ports_dir/scripts_dir at another card for
+        one install/uninstall, then put them back. card is an InstallCard
+        (or None for the default card, a no-op).
+        """
+        import contextlib
+
+        @contextlib.contextmanager
+        def _swap():
+            if card is None or (Path(card.ports_dir) == self.ports_dir and Path(card.scripts_dir) == self.scripts_dir):
+                yield
+                return
+
+            old_ports, old_scripts = self.ports_dir, self.scripts_dir
+            self.ports_dir = Path(card.ports_dir)
+            self.scripts_dir = Path(card.scripts_dir)
+            try:
+                self.ports_dir.mkdir(0o755, parents=True, exist_ok=True)
+                self.scripts_dir.mkdir(0o755, parents=True, exist_ok=True)
+                yield
+            finally:
+                self.ports_dir, self.scripts_dir = old_ports, old_scripts
+
+        return _swap()
+
     def _fix_permissions(self, path_check=None):
         if path_check is None:
             path_check = self.ports_dir
@@ -468,7 +494,13 @@ class InstallMixin:
 
         return 0
 
-    def install_port(self, port_name, md5_source=None):
+    def install_port(self, port_name, md5_source=None, target_card=None):
+        ## target_card: InstallCard chosen in the GUI picker (SD1/SD2/SD3),
+        ## None keeps the default card exactly as before.
+        with self._card_dirs(target_card):
+            return self._install_port_dispatch(port_name, md5_source=md5_source)
+
+    def _install_port_dispatch(self, port_name, md5_source=None):
         self.last_install_error = None
 
         # Special HTTP download code.
@@ -614,6 +646,20 @@ class InstallMixin:
         return items
 
     def uninstall_port(self, port_name):
+        ## A port installed on another card carries its card dirs (set by
+        ## load_ports); uninstall from that card, not the default one.
+        port_info = (self.installed_ports.get(port_name.casefold())
+                     or self.broken_ports.get(port_name.casefold()) or {})
+        card = None
+        if port_info.get('_card_ports_dir'):
+            from .config import InstallCard
+            card = InstallCard(port_info.get('_card_label', ''),
+                               Path(port_info['_card_ports_dir']),
+                               Path(port_info.get('_card_scripts_dir') or port_info['_card_ports_dir']))
+        with self._card_dirs(card):
+            return self._uninstall_port_dispatch(port_name)
+
+    def _uninstall_port_dispatch(self, port_name):
         port_info = self.installed_ports.get(port_name.casefold(), None)
         port_loc = self.installed_ports
 

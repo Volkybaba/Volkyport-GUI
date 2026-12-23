@@ -1108,5 +1108,11 @@
   ],
   "Do you want to reinstall Volkyport?\n\nThis will reinstall from the {release_channel} channel to {volkyport_version}.": [
     "pylibs/pugwash/update.py:90"
+  ],
+  "Install to which card?": [
+    "pylibs/pugwash/app_commands.py:128"
+  ],
+  "{card} ({free:.1f} GB free)": [
+    "pylibs/pugwash/app_commands.py:119"
   ]
 }

@@ -317,5 +317,7 @@
   "Up to date already": "Já está atualizado",
   "You are switching from the {old_release_channel} to the {new_release_channel} version.\n\nDo you want to downgrade?": "Você está trocando da versão {old_release_channel} para a versão {new_release_channel}.\n\nVocê deseja retroceder a versão?",
   "There is a new version of Volkyport ({volkyport_version})\n\nDo you want to upgrade?": "Há uma nova versão do Volkyport ({volkyport_version})\n\nDeseja atualizar?",
-  "Do you want to reinstall Volkyport?\n\nThis will reinstall from the {release_channel} channel to {volkyport_version}.": "Você quer reinstalar Volkyport?\n\nIsso irá reinstalar do canal {release_channel} para {volkyport_version}."
+  "Do you want to reinstall Volkyport?\n\nThis will reinstall from the {release_channel} channel to {volkyport_version}.": "Você quer reinstalar Volkyport?\n\nIsso irá reinstalar do canal {release_channel} para {volkyport_version}.",
+  "Install to which card?": "Instalar em qual cartão?",
+  "{card} ({free:.1f} GB free)": "{card} ({free:.1f} GB livres)"
 }

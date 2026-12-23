@@ -227,3 +227,55 @@ def test_detect_retrodeck_cfg_without_rdhome_exits(tmp_path):
 
     with pytest.raises(SystemExit):
         detect(tmp_path)
+
+
+################################################################################
+## detect_install_cards() against fake filesystems
+from harbourmaster.config import detect_install_cards  # noqa: E402
+
+
+def cards(root, mounts, writable=lambda path: True):
+    return detect_install_cards(root=root, mounts_text=mounts, writable=writable)
+
+
+def test_cards_darkos_all_three(tmp_path):
+    make_dirs(tmp_path, "/opt/system/Tools", "/roms/ports", "/roms2/ports", "/roms3/ports")
+    result = cards(tmp_path, "/dev/a /roms exfat rw 0 0\n/dev/b /roms2 exfat rw 0 0\n/dev/c /roms3 vfat rw 0 0\n")
+    assert [(c.label, str(c.ports_dir)) for c in result] == [
+        ("SD1", "/roms/ports"), ("SD2", "/roms2/ports"), ("SD3", "/roms3/ports")]
+
+
+def test_cards_darkos_sd2_not_mounted(tmp_path):
+    make_dirs(tmp_path, "/opt/system/Tools", "/roms/ports", "/roms2/ports")
+    result = cards(tmp_path, "/dev/a /roms exfat rw 0 0\n")
+    assert [c.label for c in result] == ["SD1"]
+
+
+def test_cards_darkos_sd2_readonly(tmp_path):
+    make_dirs(tmp_path, "/opt/system/Tools", "/roms/ports", "/roms2/ports")
+    result = cards(tmp_path, "/dev/a /roms exfat rw 0 0\n/dev/b /roms2 exfat ro 0 0\n",
+                   writable=lambda path: str(path) != "/roms2")
+    assert [c.label for c in result] == ["SD1"]
+
+
+def test_cards_batocera(tmp_path):
+    make_dirs(tmp_path, "/userdata/roms/ports", "/media/EASYROMS/ports", "/media/volky/ports")
+    result = cards(tmp_path, "/dev/a /media/EASYROMS exfat rw 0 0\n/dev/b /media/volky exfat rw 0 0\n")
+    assert [(c.label, str(c.ports_dir)) for c in result] == [
+        ("SD1", "/media/EASYROMS/ports"), ("SD2", "/media/volky/ports")]
+
+
+def test_cards_amber_rocknix(tmp_path):
+    make_dirs(tmp_path, "/storage/roms/ports", "/storage/games-external/ports")
+    result = cards(tmp_path, "/dev/a /storage/roms exfat rw 0 0\n/dev/b /storage/games-external exfat rw 0 0\n")
+    assert [c.label for c in result] == ["SD1", "SD2"]
+
+
+def test_cards_single_card_device(tmp_path):
+    make_dirs(tmp_path, "/storage/roms/ports")
+    result = cards(tmp_path, "/dev/a /storage/roms exfat rw 0 0\n")
+    assert [c.label for c in result] == ["SD1"]
+
+
+def test_cards_unknown_layout(tmp_path):
+    assert cards(tmp_path, "") == []
