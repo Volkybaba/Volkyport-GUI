@@ -4,6 +4,8 @@
 
 Volkyport is a convenient script designed to facilitate the downloading and installation of ports for handheld devices. As the number of available ports has increased, the original interface has become progressively cumbersome. For the past few months we have been developing a new GUI.
 
+**İlgi alanları / Interests:** Antikythera, El Cezerî, C. Babbage, Enigma, ENIAC, 4004, Cray-1, C64, Web, Dreamcast, PS2, iPhone, D-Wave One, AI
+
 # Revisions — 2026-12-09
 
 ## Türkçe
